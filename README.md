@@ -7,10 +7,10 @@ Odoo-style data components for **Meteor 3.6 + React**. The first two are the
 and [list](https://www.odoo.com/documentation/20.0/developer/reference/user_interface/view_architectures.html#list)
 view architectures.
 
-![Demo app: the data-layer test page listing 5,000 seeded contacts, sorted by name, with search and an Odoo-style pager](docs/screenshots/demo-list.png)
+![Contacts list view with control panel: title, search bar and pager above a sortable list](docs/screenshots/list-flat.png)
 
-_The demo app today: the step 2 test page for the data layer (search by name, click a
-header to sort, page through 80 rows at a time). The real search and list views replace it._
+_The search and list views from step 4, rendered in a browser with sample data. A
+screenshot of the Meteor demo with real data will replace it._
 
 ## Roadmap
 
