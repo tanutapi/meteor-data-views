@@ -22,7 +22,8 @@ contacts in MongoDB._
 | 4 | List view: columns from the model, click-to-sort, row selection, Odoo pager (`1-80 / 1,234`), grouped rows | Done (verified in the Meteor demo app) |
 | 5 | Actions on selected rows (Odoo 20 selection bar, ⚙ Actions menu, confirm dialog, Select all) | Done (verified in the Meteor demo app) |
 | 6 | Phone layout and dark mode | Done (verified in the Meteor demo app; section 7 screenshots are from sample data) |
-| - | Later: group sums for numeric columns, inline editing, favorites, custom filters, form and kanban views | Ideas |
+| 7 | Search and list polish: date filters, group sums and footer totals, optional columns, favorites (saved per user), custom filters | Done (unit tested and checked in a browser; Meteor check pending) |
+| - | Later: form view (then editing), kanban view | Ideas |
 
 ## Design decisions
 
@@ -57,7 +58,7 @@ Entry points:
 | `ui-next-meteor` | Shared: `defineModel`, field helpers, domain and sort types. |
 | `ui-next-meteor/client` | React hooks and components: `useListSource`, `useListGroups`, `useSearch`, `<SearchView>`, `<ListView>`, `<Pager>`, `<ControlPanel>`. |
 | `ui-next-meteor/styles.css` | Odoo-style CSS with light and dark themes. Theme it with the `--uin-*` CSS variables. |
-| `ui-next-meteor/server` | `defineListSource`. |
+| `ui-next-meteor/server` | `defineListSource`, `defineSearchFavorites`. |
 
 ## Usage
 
@@ -85,7 +86,8 @@ export const PartnerModel = defineModel({
 ```
 
 Field types: `char`, `text`, `integer`, `float`, `monetary`, `boolean`, `date`,
-`datetime`, `selection`.
+`datetime`, `selection`. Numeric fields can add `aggregate: 'sum' | 'avg' | 'min' | 'max'`
+for group and footer totals (section 8).
 
 ### 2. Register the list source (server)
 
@@ -352,6 +354,79 @@ selected; button actions move into the ⚙ menu, which drops its label; "Select 
 "All"; the Actions menu opens as a bottom sheet; the Filters / Group By panel stacks its
 columns; and the list keeps scrolling sideways with pinned columns. `useIsSmall()` is
 exported for apps that want the same breakpoint.
+
+### 8. Date filters, totals, optional columns, favorites and custom filters
+
+**Date filters.** A filter with `date` instead of `domain` offers months, quarters and
+years, like Odoo's date filters:
+
+```ts
+filters: [
+  // ...
+  { name: 'created', label: 'Created on', date: 'createdAt' },
+],
+```
+
+The item expands into the current month and the two before it, Q1 to Q4, and the current
+year and the two before it. Months and quarters combine with the chosen years
+("Created on: Q2 2026 or December 2026"); picking a month alone also picks this year, and
+unticking the last year clears the filter. Periods use the browser's time zone. The field
+must be `searchable`.
+
+**Group sums and footer totals.** Give a numeric field an aggregate:
+
+```ts
+{ name: 'credit', type: 'monetary', searchable: true, aggregate: 'sum' },
+```
+
+Group rows then show each group's total in that column, and the list gets a footer row
+with the total of the whole search (not just the page), kept in view at the bottom of the
+scroll area. Totals are computed on the server with the same `scope` as the list. The flat
+list asks for them once per search, not on every page change.
+
+**Optional columns.** Mark columns the user may hide or show:
+
+```tsx
+columns={[
+  { field: 'name', sticky: true },
+  'email',
+  { field: 'phone', optional: 'show' },     // shown until hidden
+  { field: 'isCompany', optional: 'hide' }, // hidden until shown
+]}
+```
+
+A sliders button at the end of the header opens the column menu. Choices are remembered in
+`localStorage` per model (or per `columnsKey` when one model has several lists).
+
+**Favorites (saved searches).** Each user saves the current search bar under a name, and can
+mark one as the default that applies when the list opens. Favorites are stored on the
+server, private to their owner:
+
+```ts
+// server
+import { defineSearchFavorites } from 'ui-next-meteor/server';
+defineSearchFavorites(); // collection `ui_next_favorites`, owner = logged-in user
+```
+
+```tsx
+// client
+const search = useSearch(PartnerModel, partnerSearch);
+const favorites = useSearchFavorites(search); // { key: 'other-list' } for a second list
+<SearchView search={search} favorites={favorites} />
+```
+
+The panel gets a ★ Favorites column: click a favorite to apply it (it shows a tick while
+the search matches it), "Save current search" to save, × to delete. Saving under an existing
+name replaces it. The server checks the shape and size of what is saved, and the saved
+search goes through the usual field checks when it runs. Options: `collection` to use your
+own, and `owner(userId)` to decide whose favorites a caller gets (the demo, which has no
+accounts, uses one shared owner).
+
+**Custom filters.** "Add Custom Filter" at the bottom of the Filters column opens a dialog
+of rules (field, operator, value) with "Match all / any of the following rules". Only
+`searchable` fields are offered, operators depend on the field type, and the result is a
+facet such as `Name contains "som" or Credit > 500.00`. Turn it off with
+`<SearchView customFilters={false} />`.
 
 ## Development
 
