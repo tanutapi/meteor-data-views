@@ -9,8 +9,8 @@ view architectures.
 
 ![Contacts list view with control panel: title, search bar and pager above a sortable list](docs/screenshots/list-flat.png)
 
-_The search and list views from step 4, rendered in a browser with sample data. A
-screenshot of the Meteor demo with real data will replace it._
+_The Contacts list in the Meteor 3.6.2 demo app (`examples/demo`), with 5,000 seeded
+contacts in MongoDB._
 
 ## Roadmap
 
@@ -18,8 +18,8 @@ screenshot of the Meteor demo with real data will replace it._
 | --- | --- | --- |
 | 1 | Repo setup: library package + Meteor demo app with seeded data | Done |
 | 2 | Data layer: search method returns page ids, publication by ids | Done (unit tested, verified in the demo app) |
-| 3 | Search view: field search, preset filters, group-by, removable facets | Done (checked in a browser with sample data; not yet re-run in Meteor) |
-| 4 | List view: columns from the model, click-to-sort, row selection, Odoo pager (`1-80 / 1,234`), grouped rows | Done (checked in a browser with sample data; not yet re-run in Meteor) |
+| 3 | Search view: field search, preset filters, group-by, removable facets | Done (verified in the Meteor demo app) |
+| 4 | List view: columns from the model, click-to-sort, row selection, Odoo pager (`1-80 / 1,234`), grouped rows | Done (verified in the Meteor demo app) |
 | - | Later: group sums for numeric columns, inline editing, favorites, custom filters, form and kanban views | Ideas |
 
 ## Design decisions
@@ -130,7 +130,7 @@ A domain is a list of terms that are ANDed; `{ or: [...] }` ORs its terms. Opera
 
 ![Search view with filter and group-by facets, and the Filters / Group By panel open](docs/screenshots/search-panel.png)
 
-![Search view autocomplete: typing offers "Search Name for", "Search Country for: Thailand", and so on](docs/screenshots/search-autocomplete.png)
+![Search view autocomplete: typing "thai" offers "Search Name for: thai" and so on, plus "Search Country for: Thailand"](docs/screenshots/search-autocomplete.png)
 
 Describe the search like Odoo's `<search>` arch:
 
@@ -176,7 +176,7 @@ can only touch `searchable` fields.
 
 ![Grouped list: contacts grouped by Country, then Company / Individual, with Thailand > No expanded](docs/screenshots/list-grouped.png)
 
-_Screenshots rendered in a browser with sample data._
+_Screenshots from the Meteor demo app with seeded data._
 
 ```tsx
 import { ControlPanel, ListView, Pager, SearchView, useListSource, useSearch } from 'ui-next-meteor/client';
