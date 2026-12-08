@@ -1,0 +1,28 @@
+{
+  "name": "ui-next-demo",
+  "private": true,
+  "scripts": {
+    "start": "meteor run",
+    "build:lib": "npm --prefix ../../packages/ui-next-meteor run build"
+  },
+  "dependencies": {
+    "@babel/runtime": "^7.28.0",
+    "meteor-node-stubs": "^1.2.12",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "ui-next-meteor": "file:../../packages/ui-next-meteor"
+  },
+  "devDependencies": {
+    "@types/meteor": "^2.9.11",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "typescript": "^5.9.0"
+  },
+  "meteor": {
+    "mainModule": {
+      "client": "client/main.tsx",
+      "server": "server/main.ts"
+    }
+  }
+}
