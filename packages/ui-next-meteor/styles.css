@@ -531,6 +531,68 @@
   background: var(--uin-bg);
 }
 
+/* Optional columns menu (header end) */
+.uin-list-table thead th.uin-list-optional {
+  position: sticky;
+  right: 0;
+  z-index: 3;
+  width: 32px;
+  padding: 0 4px;
+  text-align: center;
+}
+
+.uin-list-optional-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--uin-muted);
+  cursor: pointer;
+}
+
+.uin-list-optional-toggle:hover,
+.uin-list-optional-toggle.is-open {
+  background: var(--uin-hover);
+  color: var(--uin-text);
+}
+
+.uin-list-optional-menu {
+  font-weight: 400;
+  text-align: left;
+  min-width: 180px;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 6px 0;
+  z-index: 1000;
+}
+
+.uin-list-optional-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.uin-list-optional-item:hover {
+  background: var(--uin-hover);
+}
+
+.uin-list-optional-item input {
+  margin: 0;
+  accent-color: var(--uin-primary);
+}
+
+.uin-list-optional-cell {
+  width: 32px;
+}
+
 /* Pinned columns */
 .uin-list-table .is-sticky {
   position: sticky;

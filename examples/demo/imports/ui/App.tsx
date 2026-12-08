@@ -70,7 +70,17 @@ export function App() {
         model={PartnerModel}
         collection={Partners}
         list={list}
-        columns={[{ field: 'name', sticky: true }, 'email', 'phone', 'company', 'city', 'country', 'isCompany', 'credit', 'createdAt']}
+        columns={[
+          { field: 'name', sticky: true },
+          'email',
+          { field: 'phone', optional: 'show' },
+          'company',
+          { field: 'city', optional: 'show' },
+          'country',
+          { field: 'isCompany', optional: 'hide' },
+          'credit',
+          { field: 'createdAt', optional: 'show' },
+        ]}
         className="demo-list"
         domain={search.domain}
         groupBy={search.groupBy}

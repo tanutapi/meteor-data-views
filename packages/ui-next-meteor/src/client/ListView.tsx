@@ -8,6 +8,7 @@ import { aggregateDisplayField, type Aggregates } from '../shared/aggregates';
 import { useListSource, type ListSourceState } from './useListSource';
 import { useListGroups } from './useListGroups';
 import { Pager } from './Pager';
+import { OptionalColumnsToggle, useColumnVisibility } from './OptionalColumns';
 
 export interface ListColumn {
   field: string;
@@ -18,6 +19,12 @@ export interface ListColumn {
    * sticky columns is pinned (the row checkbox is pinned with them).
    */
   sticky?: boolean;
+  /**
+   * Lets the user hide or show the column from the header's column menu
+   * (Odoo's `optional`): `'show'` starts visible, `'hide'` starts hidden.
+   * The choice is remembered in localStorage.
+   */
+  optional?: 'show' | 'hide';
 }
 
 export interface ListViewProps<T extends { _id: string }> {
@@ -51,6 +58,8 @@ export interface ListViewProps<T extends { _id: string }> {
    * scroll inside it. You can also size the list with CSS (e.g. a flex layout).
    */
   maxHeight?: number | string;
+  /** Key under which optional column choices are stored. Default: the model name. */
+  columnsKey?: string;
   className?: string;
 }
 
@@ -60,6 +69,7 @@ interface ResolvedColumn {
   width?: number | string;
   numeric: boolean;
   sticky: boolean;
+  optional?: 'show' | 'hide';
 }
 
 interface Ctx {
@@ -76,6 +86,10 @@ interface Ctx {
   stickyLeft: number[];
   allSelected: boolean;
   refreshKey: unknown;
+  /** Number of table columns: checkbox, data columns and the column-menu column. */
+  colCount: number;
+  /** Whether rows end with an empty cell under the column menu. */
+  hasOptional: boolean;
   /** Index of the first column with an aggregate, or -1. */
   firstAggregate: number;
   /** Level-0 groups report the whole search's totals here, for the footer. */
@@ -117,10 +131,11 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
     maxHeight,
     allSelected = false,
     refreshKey,
+    columnsKey,
     className,
   } = props;
 
-  const columns = useMemo<ResolvedColumn[]>(
+  const allColumns = useMemo<ResolvedColumn[]>(
     () =>
       props.columns.flatMap((c) => {
         const spec = typeof c === 'string' ? { field: c } : c;
@@ -133,11 +148,25 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
             width: spec.width,
             numeric: isNumericField(field),
             sticky: !!spec.sticky,
+            optional: spec.optional,
           },
         ];
       }),
     [model, props.columns],
   );
+
+  const [visibility, setVisibility] = useColumnVisibility(columnsKey ?? model.name);
+  const isVisible = (c: ResolvedColumn) => !c.optional || (visibility[c.field.name] ?? c.optional === 'show');
+  const columns = useMemo(
+    () => allColumns.filter(isVisible),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [allColumns, visibility],
+  );
+  const optionalItems = allColumns
+    .filter((c) => c.optional)
+    .map((c) => ({ field: c.field.name, label: c.label, visible: isVisible(c) }));
+  const hasOptional = optionalItems.length > 0;
+  const colCount = columns.length + 1 + (hasOptional ? 1 : 0);
 
   // Pin only the leading run of sticky columns, plus the checkbox column.
   const stickyCount = useMemo(() => {
@@ -231,6 +260,8 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
     refreshKey,
     firstAggregate,
     setGroupTotals,
+    colCount,
+    hasOptional,
   };
 
   return (
@@ -275,6 +306,11 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
                   </th>
                 );
               })}
+              {hasOptional && (
+                <th className="uin-list-optional">
+                  <OptionalColumnsToggle items={optionalItems} onToggle={setVisibility} />
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -285,7 +321,7 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
             ) : (
               !list.loading && (
                 <tr className="uin-list-empty">
-                  <td colSpan={columns.length + 1}>{list.error ? list.error.message : 'No records found'}</td>
+                  <td colSpan={colCount}>{list.error ? list.error.message : 'No records found'}</td>
                 </tr>
               )
             )}
@@ -302,6 +338,7 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
                     </td>
                   );
                 })}
+                {hasOptional && <td />}
               </tr>
             </tfoot>
           )}
@@ -312,7 +349,7 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
 }
 
 function Row({ row, level }: { row: any; level: number }) {
-  const { columns, selected, toggleRow, onRowClick, stickyLeft, allSelected } = useCtx();
+  const { columns, selected, toggleRow, onRowClick, stickyLeft, allSelected, hasOptional } = useCtx();
   const isSelected = allSelected || selected.has(row._id);
   return (
     <tr
@@ -344,12 +381,13 @@ function Row({ row, level }: { row: any; level: number }) {
           </td>
         );
       })}
+      {hasOptional && <td className="uin-list-optional-cell" />}
     </tr>
   );
 }
 
 function GroupLevel({ domain, level }: { domain: Domain; level: number }) {
-  const { model, groupBy, columns, refreshKey, setGroupTotals } = useCtx();
+  const { model, groupBy, colCount, refreshKey, setGroupTotals } = useCtx();
   const field = groupBy[level];
   const groups = useListGroups(model, { domain, groupBy: field, refreshKey });
   const fieldDef = getField(model, field);
@@ -361,14 +399,14 @@ function GroupLevel({ domain, level }: { domain: Domain; level: number }) {
   if (groups.error) {
     return (
       <tr className="uin-list-empty">
-        <td colSpan={columns.length + 1}>{groups.error.message}</td>
+        <td colSpan={colCount}>{groups.error.message}</td>
       </tr>
     );
   }
   if (!groups.loading && groups.groups.length === 0 && level === 0) {
     return (
       <tr className="uin-list-empty">
-        <td colSpan={columns.length + 1}>No records found</td>
+        <td colSpan={colCount}>No records found</td>
       </tr>
     );
   }
@@ -385,7 +423,7 @@ function GroupLevel({ domain, level }: { domain: Domain; level: number }) {
       ))}
       {groups.totalGroups > groups.groups.length && (
         <tr className="uin-list-more">
-          <td colSpan={columns.length + 1} style={{ paddingLeft: 8 + level * 16 }}>
+          <td colSpan={colCount} style={{ paddingLeft: 8 + level * 16 }}>
             Showing {groups.groups.length} of {groups.totalGroups} groups. Narrow the search to see the rest.
           </td>
         </tr>
@@ -395,10 +433,10 @@ function GroupLevel({ domain, level }: { domain: Domain; level: number }) {
 }
 
 function GroupRow({ group, label, domain, level }: { group: ListGroup; label: string; domain: Domain; level: number }) {
-  const { model, groupBy, columns, firstAggregate } = useCtx();
+  const { model, groupBy, columns, firstAggregate, colCount, hasOptional } = useCtx();
   const [open, setOpen] = useState(false);
   // The label spans the checkbox and the columns before the first aggregate.
-  const labelSpan = firstAggregate === -1 ? columns.length + 1 : Math.max(firstAggregate, 1) + 1;
+  const labelSpan = firstAggregate === -1 ? colCount : Math.max(firstAggregate, 1) + 1;
   const childDomain = useMemo(
     () => [...domain, ...groupKeyDomain(model, groupBy[level], group.key)],
     [domain, model, groupBy, level, group.key],
@@ -417,6 +455,7 @@ function GroupRow({ group, label, domain, level }: { group: ListGroup; label: st
             {aggregateText(col, group.aggregates)}
           </td>
         ))}
+        {hasOptional && firstAggregate !== -1 && <td className="uin-list-group-aggregate" />}
       </tr>
       {open &&
         (level + 1 < groupBy.length ? (
@@ -429,7 +468,7 @@ function GroupRow({ group, label, domain, level }: { group: ListGroup; label: st
 }
 
 function GroupRecords({ domain, level }: { domain: Domain; level: number }) {
-  const { model, collection, sort, groupLimit, columns, refreshKey } = useCtx();
+  const { model, collection, sort, groupLimit, colCount, refreshKey } = useCtx();
   const list = useListSource(model, collection, { domain, sort, limit: groupLimit, refreshKey, aggregates: false });
   return (
     <>
@@ -438,7 +477,7 @@ function GroupRecords({ domain, level }: { domain: Domain; level: number }) {
       ))}
       {list.total > list.limit && (
         <tr className="uin-list-group-pager">
-          <td colSpan={columns.length + 1} style={{ paddingLeft: 8 + level * 16 }}>
+          <td colSpan={colCount} style={{ paddingLeft: 8 + level * 16 }}>
             <Pager offset={list.offset} limit={list.limit} total={list.total} onChange={list.setOffset} editable={false} />
           </td>
         </tr>
