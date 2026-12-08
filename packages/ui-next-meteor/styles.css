@@ -1080,6 +1080,450 @@
   border-left-color: var(--uin-danger);
 }
 
+/* ---------- Form view (Odoo 20) ---------- */
+.uin-form-view {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--uin-page-bg);
+  font: 14px/1.5 var(--uin-font);
+  color: var(--uin-text);
+}
+
+.uin-form-control-panel .uin-control-panel-right {
+  align-items: center;
+  gap: 8px;
+}
+
+.uin-form-breadcrumbs {
+  gap: 8px;
+  min-width: 0;
+}
+
+.uin-btn-primary-outline {
+  border-color: var(--uin-primary);
+  color: var(--uin-primary);
+}
+
+.uin-btn-primary-outline:hover:not(:disabled) {
+  background: var(--uin-primary);
+  color: var(--uin-on-primary);
+}
+
+.uin-breadcrumb {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  font-size: 18px;
+}
+
+.uin-breadcrumb-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--uin-primary);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.uin-breadcrumb-link:hover {
+  text-decoration: underline;
+}
+
+.uin-breadcrumb-sep {
+  color: var(--uin-muted);
+}
+
+.uin-breadcrumb-current {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.uin-form-cog {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--uin-radius);
+  background: transparent;
+  color: var(--uin-muted);
+  cursor: pointer;
+}
+
+.uin-form-cog:hover:not(:disabled),
+.uin-form-cog.is-open {
+  background: var(--uin-hover);
+  color: var(--uin-text);
+}
+
+.uin-form-cog:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.uin-form-indicator {
+  display: inline-flex;
+  gap: 2px;
+  padding-left: 6px;
+  border-left: 1px solid var(--uin-border);
+}
+
+.uin-form-indicator-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--uin-radius);
+  background: var(--uin-hover);
+  color: var(--uin-text);
+  cursor: pointer;
+}
+
+.uin-form-indicator-btn:hover:not(:disabled) {
+  background: var(--uin-chip);
+}
+
+.uin-form-indicator-btn:first-child {
+  color: var(--uin-primary);
+}
+
+.uin-form-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px;
+}
+
+.uin-form {
+  max-width: 1140px;
+  margin: 0 auto;
+}
+
+.uin-form-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--uin-border);
+  border-bottom: 0;
+  border-radius: var(--uin-radius) var(--uin-radius) 0 0;
+  background: var(--uin-bg);
+}
+
+.uin-form-header + .uin-form-sheet {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+/* Statusbar chevrons */
+.uin-statusbar {
+  display: flex;
+  margin-left: auto;
+}
+
+.uin-statusbar-item {
+  position: relative;
+  height: 30px;
+  padding: 0 14px 0 22px;
+  margin-left: -6px;
+  border: 0;
+  background: var(--uin-group-bg);
+  color: var(--uin-muted);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%, 10px 50%);
+}
+
+.uin-statusbar-item:first-child {
+  padding-left: 14px;
+  margin-left: 0;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
+  border-radius: var(--uin-radius) 0 0 var(--uin-radius);
+}
+
+.uin-statusbar-item:not(:disabled) {
+  cursor: pointer;
+}
+
+.uin-statusbar-item:not(:disabled):hover {
+  background: var(--uin-group-hover);
+  color: var(--uin-text);
+}
+
+.uin-statusbar-item.is-current {
+  background: var(--uin-primary-soft);
+  color: var(--uin-primary);
+  font-weight: 600;
+}
+
+.uin-statusbar-small select {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--uin-border);
+  border-radius: var(--uin-radius);
+  background: var(--uin-primary-soft);
+  color: var(--uin-primary);
+  font: inherit;
+  font-weight: 600;
+}
+
+/* Sheet */
+.uin-form-sheet {
+  padding: 24px 32px;
+  border: 1px solid var(--uin-border);
+  border-radius: var(--uin-radius);
+  background: var(--uin-bg);
+  box-shadow: 0 1px 3px var(--uin-shadow);
+}
+
+.uin-form-empty {
+  max-width: 1140px;
+  margin: 0 auto;
+  color: var(--uin-muted);
+}
+
+.uin-form-title {
+  margin-bottom: 12px;
+}
+
+.uin-form-title-label {
+  color: var(--uin-muted);
+  font-size: 13px;
+}
+
+.uin-form-title-field .uin-input,
+.uin-form-title-field .uin-field-readonly {
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+/* Groups: a group of groups is columns; a group of fields is label / value rows. */
+.uin-form-group-outer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 32px;
+  margin-bottom: 8px;
+}
+
+.uin-form-group-outer > .uin-form-separator {
+  grid-column: 1 / -1;
+}
+
+.uin-form-group {
+  margin-bottom: 8px;
+}
+
+.uin-form-separator {
+  margin: 12px 0 6px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--uin-border);
+  color: var(--uin-text);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.uin-form-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 35%) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0 12px;
+  min-height: 32px;
+}
+
+.uin-form-row.is-full {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.uin-form-label {
+  padding: 5px 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.uin-form-value {
+  min-width: 0;
+}
+
+.uin-form-field-boolean .uin-checkbox,
+.uin-form-value > .uin-checkbox {
+  margin: 8px 0;
+}
+
+/* Inputs look like text until hovered or focused, as in Odoo 17+. */
+.uin-form .uin-input {
+  width: 100%;
+  padding: 4px 2px;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+}
+
+.uin-form .uin-input:hover {
+  border-bottom-color: var(--uin-border);
+}
+
+.uin-form .uin-input:focus {
+  border-bottom-color: var(--uin-primary);
+}
+
+.uin-form .uin-input.is-invalid,
+.uin-radio-group.is-invalid {
+  border-bottom-color: var(--uin-danger);
+  background: color-mix(in srgb, var(--uin-danger) 8%, transparent);
+}
+
+.uin-form-row:has(.is-invalid) .uin-form-label {
+  color: var(--uin-danger);
+}
+
+.uin-form select.uin-input {
+  cursor: pointer;
+}
+
+.uin-textarea {
+  resize: vertical;
+  min-height: 60px;
+}
+
+.uin-form .uin-textarea {
+  border: 1px solid transparent;
+}
+
+.uin-form .uin-textarea:hover {
+  border-color: var(--uin-border);
+}
+
+.uin-form .uin-textarea:focus {
+  border-color: var(--uin-primary);
+}
+
+.uin-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.uin-input-link {
+  flex: none;
+  color: var(--uin-primary);
+  text-decoration: none;
+}
+
+.uin-field-readonly {
+  display: inline-block;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+}
+
+.uin-field-readonly a {
+  color: var(--uin-primary);
+}
+
+.uin-radio-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 4px 0;
+}
+
+.uin-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+/* Notebook */
+.uin-notebook {
+  margin-top: 16px;
+}
+
+.uin-notebook-tabs {
+  display: flex;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--uin-border);
+}
+
+.uin-notebook-tab {
+  margin-bottom: -1px;
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--uin-radius) var(--uin-radius) 0 0;
+  background: transparent;
+  color: var(--uin-muted);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.uin-notebook-tab:hover {
+  color: var(--uin-text);
+}
+
+.uin-notebook-tab.is-active {
+  border-color: var(--uin-border);
+  border-bottom-color: var(--uin-bg);
+  background: var(--uin-bg);
+  color: var(--uin-text);
+  font-weight: 500;
+}
+
+.uin-notebook-page {
+  padding-top: 12px;
+}
+
+@media (max-width: 767.98px) {
+  .uin-form-scroll {
+    padding: 0;
+  }
+
+  .uin-form-header {
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+  }
+
+  .uin-form-sheet {
+    padding: 16px;
+    border-left: 0;
+    border-right: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .uin-form-group-outer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .uin-breadcrumb {
+    font-size: 16px;
+  }
+
+  /* On phones the breadcrumb keeps only the record name, like Odoo's back arrow. */
+  .uin-breadcrumb-link {
+    max-width: 30vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .uin-form-title-field .uin-input,
+  .uin-form-title-field .uin-field-readonly {
+    font-size: 22px;
+  }
+}
+
 /* Phones (keep in sync with SMALL_SCREEN_QUERY in useIsSmall.ts) */
 @media (max-width: 767.98px) {
   .uin-control-panel {

@@ -9,8 +9,21 @@
     "esModuleInterop": true,
     "isolatedModules": true,
     "noEmit": true,
-    "paths": { "/*": ["./*"] },
-    "types": ["meteor", "node"]
+    "paths": {
+      "/*": [
+        "./*"
+      ],
+      "react-router/dist/development/index.js": [
+        "./node_modules/react-router/dist/development/index.d.ts"
+      ]
+    },
+    "types": [
+      "meteor",
+      "node"
+    ]
   },
-  "exclude": ["node_modules", ".meteor"]
+  "exclude": [
+    "node_modules",
+    ".meteor"
+  ]
 }

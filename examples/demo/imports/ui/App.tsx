@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from '/imports/ui/router';
 import {
   ControlPanel,
   ListView,
@@ -15,8 +16,18 @@ import { PartnerModel, Partners } from '/imports/api/partners';
 import { partnerSearch } from '/imports/api/partnerSearch';
 
 // Contacts list, Odoo style: control panel (title, selection actions, search, pager)
-// above a list view.
-export function App() {
+// above a list view. Clicking a row opens /contacts/:id; the list stays mounted
+// under the form so its search, page and scroll survive the round trip.
+export function ContactsList({
+  onPageIds,
+  refreshKey: outerRefreshKey = 0,
+}: {
+  /** Ids of the rows on screen: the form's record pager moves through them. */
+  onPageIds: (ids: string[]) => void;
+  /** Bumped by the form after it creates or deletes a contact. */
+  refreshKey?: number;
+}) {
+  const navigate = useNavigate();
   const search = useSearch(PartnerModel, partnerSearch);
   const favorites = useSearchFavorites(search);
   const [sort, setSort] = useState<SortSpec>([{ field: 'name', dir: 'asc' }]);
@@ -30,13 +41,23 @@ export function App() {
     sort,
     limit,
     enabled: !grouped, // grouped lists load per group instead
-    refreshKey,
+    refreshKey: `${refreshKey}.${outerRefreshKey}`,
   });
+  const pageIds = list.rows.map((r) => r._id);
+  const pageKey = pageIds.join(',');
+  React.useEffect(() => onPageIds(pageIds), [pageKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="demo-app">
       <ControlPanel
-        title={PartnerModel.label}
+        title={
+          <span className="demo-title">
+            <button type="button" className="uin-btn uin-btn-primary" onClick={() => navigate('/contacts/new')}>
+              New
+            </button>
+            {PartnerModel.label}
+          </span>
+        }
         actions={
           <SelectionActions
             model={PartnerModel}
@@ -64,7 +85,6 @@ export function App() {
                 }}
               />
             )}
-            <ThemeToggle />
           </div>
         }
       />
@@ -79,6 +99,7 @@ export function App() {
           'company',
           { field: 'city', optional: 'show' },
           'country',
+          { field: 'stage', optional: 'show' },
           { field: 'isCompany', optional: 'hide' },
           'credit',
           { field: 'createdAt', optional: 'show' },
@@ -91,29 +112,9 @@ export function App() {
         selection={selection.ids}
         onSelectionChange={selection.setIds}
         allSelected={selection.allSelected}
-        refreshKey={refreshKey}
+        refreshKey={`${refreshKey}.${outerRefreshKey}`}
+        onRowClick={(row) => navigate(`/contacts/${row._id}`)}
       />
     </div>
-  );
-}
-
-const THEMES = ['auto', 'light', 'dark'] as const;
-const THEME_LABEL = { auto: '◐ Auto', light: '☀ Light', dark: '☾ Dark' };
-
-// Cycles the library theme: follow the OS, light, dark.
-function ThemeToggle() {
-  const [theme, setTheme] = useState(
-    () => (document.documentElement.getAttribute('data-uin-theme') as (typeof THEMES)[number]) ?? 'auto',
-  );
-  const next = () => {
-    const t = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
-    document.documentElement.setAttribute('data-uin-theme', t);
-    localStorage.setItem('uin-theme', t);
-    setTheme(t);
-  };
-  return (
-    <button type="button" className="uin-btn" title="Switch theme" onClick={next}>
-      {THEME_LABEL[theme]}
-    </button>
   );
 }

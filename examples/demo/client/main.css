@@ -22,3 +22,23 @@ body {
   align-items: center;
   gap: 8px;
 }
+
+.demo-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* The form covers the list, which stays mounted underneath. */
+.demo-form {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+}
+
+.demo-form > .uin-form-view {
+  flex: 1;
+  min-height: 0;
+}

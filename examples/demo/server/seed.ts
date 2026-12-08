@@ -34,6 +34,7 @@ export async function seedPartners(count = 5000) {
       isCompany,
       credit: Math.round(Math.random() * 100000) / 100,
       createdAt: new Date(now - Math.floor(Math.random() * 365 * 24 * 3600 * 1000)),
+      stage: pick(['new', 'new', 'qualified', 'customer', 'customer', 'lost'] as const),
       ownerId: 'demo',
       internalNotes: `secret note ${i}`,
     });
