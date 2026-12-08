@@ -4,6 +4,8 @@ import {
   ListView,
   Pager,
   SearchView,
+  SelectionActions,
+  useListSelection,
   useListSource,
   useSearch,
   type SortSpec,
@@ -11,12 +13,14 @@ import {
 import { PartnerModel, Partners } from '/imports/api/partners';
 import { partnerSearch } from '/imports/api/partnerSearch';
 
-// Contacts list, Odoo style: control panel (title, search, pager) above a list view.
+// Contacts list, Odoo style: control panel (title, selection actions, search, pager)
+// above a list view.
 export function App() {
   const search = useSearch(PartnerModel, partnerSearch);
   const [sort, setSort] = useState<SortSpec>([{ field: 'name', dir: 'asc' }]);
   const [limit, setLimit] = useState(80);
-  const [selection, setSelection] = useState<string[]>([]);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const selection = useListSelection();
   const grouped = search.groupBy.length > 0;
 
   const list = useListSource(PartnerModel, Partners, {
@@ -24,13 +28,26 @@ export function App() {
     sort,
     limit,
     enabled: !grouped, // grouped lists load per group instead
+    refreshKey,
   });
 
   return (
     <div className="demo-app">
       <ControlPanel
         title={PartnerModel.label}
-        actions={selection.length > 0 && <span className="demo-selected">{selection.length} selected</span>}
+        actions={
+          <SelectionActions
+            model={PartnerModel}
+            selection={selection}
+            total={list.total}
+            pageIds={list.rows.map((r) => r._id)}
+            domain={search.domain}
+            canSelectAll={!grouped}
+            onDone={(_action, result) => {
+              if (result.reload !== false) setRefreshKey((k) => k + 1);
+            }}
+          />
+        }
         search={<SearchView search={search} />}
         pager={
           !grouped && (
@@ -56,8 +73,10 @@ export function App() {
         groupBy={search.groupBy}
         sort={sort}
         onSortChange={setSort}
-        selection={selection}
-        onSelectionChange={setSelection}
+        selection={selection.ids}
+        onSelectionChange={selection.setIds}
+        allSelected={selection.allSelected}
+        refreshKey={refreshKey}
       />
     </div>
   );

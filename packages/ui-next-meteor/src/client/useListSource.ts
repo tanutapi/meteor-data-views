@@ -18,6 +18,8 @@ export interface UseListSourceOptions {
   limit?: number;
   /** Set to false to skip loading, e.g. while the list is grouped. Default true. */
   enabled?: boolean;
+  /** Change this value to reload the current page, e.g. after an action. */
+  refreshKey?: unknown;
 }
 
 export interface ListSourceState<T> {
@@ -44,7 +46,7 @@ export interface ListSourceState<T> {
 export function useListSource<T extends { _id: string }>(
   model: ModelDef,
   collection: Mongo.Collection<T>,
-  { domain = [], sort = [], limit = 80, enabled = true }: UseListSourceOptions = {},
+  { domain = [], sort = [], limit = 80, enabled = true, refreshKey }: UseListSourceOptions = {},
 ): ListSourceState<T> {
   const queryKey = JSON.stringify([domain, sort, limit]);
   const [offset, setOffsetState] = useState(0);
@@ -86,7 +88,7 @@ export function useListSource<T extends { _id: string }>(
         if (id === requestId.current) setCalling(false);
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [model.name, queryKey, effectiveOffset, nonce, enabled]);
+  }, [model.name, queryKey, effectiveOffset, nonce, enabled, refreshKey]);
 
   const isSubLoading = useSubscribe(page.ids.length ? listPublicationName(model) : undefined, page.ids);
   const subLoading = isSubLoading();

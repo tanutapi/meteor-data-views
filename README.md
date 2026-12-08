@@ -20,6 +20,7 @@ contacts in MongoDB._
 | 2 | Data layer: search method returns page ids, publication by ids | Done (unit tested, verified in the demo app) |
 | 3 | Search view: field search, preset filters, group-by, removable facets | Done (verified in the Meteor demo app) |
 | 4 | List view: columns from the model, click-to-sort, row selection, Odoo pager (`1-80 / 1,234`), grouped rows | Done (verified in the Meteor demo app) |
+| 5 | Actions on selected rows (Odoo 20 selection bar, ⚙ Actions menu, confirm dialog, Select all) | Done (checked in a browser with sample data; not yet re-run in Meteor) |
 | - | Later: group sums for numeric columns, inline editing, favorites, custom filters, form and kanban views | Ideas |
 
 ## Design decisions
@@ -231,6 +232,100 @@ return (
   approach and has its own pager. Group-by fields must be `searchable` and of type
   `char`, `selection`, `boolean`, `integer`, `date` or `datetime`; dates group by month
   (UTC). At most `maxLimit` groups are listed per level.
+
+### 6. Actions on selected rows
+
+![Three rows selected: a "3 selected" pill, a "Set as company" button and the open Actions menu with Set as individual, Export, Duplicate and Delete](docs/screenshots/actions-menu.png)
+
+![Whole page selected: the pill offers "Select all 434"](docs/screenshots/actions-select-all.png)
+
+_Screenshots rendered in a browser with sample data._
+
+Like Odoo 20: once rows are ticked, the control panel shows a filled **"N selected"** pill
+(with **→ Select all N** when the whole page is ticked and the search has more, and ✕ to
+unselect), the model's button actions, and a **⚙ Actions** dropdown. After "Select all"
+it reads **"All N selected"** and the action runs on the search domain instead of ids.
+
+Actions are declared **on the model**, so every screen showing the model gets them:
+
+```ts
+export const PartnerModel = defineModel({
+  name: 'res.partner',
+  fields: [/* ... */],
+  actions: [
+    { name: 'setCompany', label: 'Set as company', icon: 'building', display: 'button' },
+    { name: 'exportCsv', label: 'Export', icon: 'download' },
+    { name: 'delete', label: 'Delete', icon: 'trash', group: 'edit', danger: true,
+      confirm: 'Are you sure you want to delete {count} records?' },
+  ],
+});
+```
+
+`display: 'button'` shows it next to the pill; otherwise it goes in the ⚙ menu, where
+`group` adds dividers. Icons: `trash`, `download`, `copy`, `check`, `archive`, `edit`,
+`user`, `building`. `confirm` opens a modal first (`{count}` is filled in).
+
+The server supplies one handler per declared action (startup fails if one is missing or
+undeclared):
+
+```ts
+defineListSource({
+  model: PartnerModel,
+  collection: Partners,
+  scope: (userId) => (userId ? { ownerId: userId } : null),
+  actions: {
+    setCompany: {
+      async run({ ids }) {
+        const n = await Partners.updateAsync({ _id: { $in: ids } }, { $set: { isCompany: true } }, { multi: true });
+        return { message: `${n} contacts set as company` };
+      },
+    },
+    exportCsv: { maxRecords: 10000, async run({ ids }) { /* ... */ return { download: { filename: 'contacts.csv', content } }; } },
+    delete: { allowed: (userId) => isAdmin(userId), async run({ ids }) { /* ... */ } },
+  },
+});
+```
+
+The single method `ui-next.<model>.action` receives `{ name, target }`, where the target
+is `{ ids }` or `{ domain }` ("Select all"). Before `run` is called, the target is ANDed
+with `scope`, the optional `allowed(userId)` check runs, and the count is capped at
+`maxRecords` (default 1,000). So `ids` only ever holds records the user can read; write
+permissions beyond that belong in `run`. A handler can return `message` (shown as a
+toast), `download` (saved by the browser) and `reload: false` to keep the selection.
+
+On the client:
+
+```tsx
+const selection = useListSelection();
+const [refreshKey, setRefreshKey] = useState(0);
+const list = useListSource(PartnerModel, Partners, { domain: search.domain, sort, refreshKey });
+
+<ControlPanel
+  title="Contacts"
+  actions={
+    <SelectionActions
+      model={PartnerModel}
+      selection={selection}
+      total={list.total}
+      pageIds={list.rows.map((r) => r._id)}
+      domain={search.domain}
+      canSelectAll={!grouped}
+      onDone={() => setRefreshKey((k) => k + 1)}
+    />
+  }
+  /* search, pager */
+/>
+<ListView
+  /* ... */
+  selection={selection.ids}
+  onSelectionChange={selection.setIds}
+  allSelected={selection.allSelected}
+  refreshKey={refreshKey}
+/>
+```
+
+Screens can add browser-only actions with `extraActions={[{ name, label, run(target, count) }]}`.
+In grouped lists, rows ticked inside open groups work the same way ("Select all" is off).
 
 ## Development
 

@@ -2,6 +2,7 @@ import { Meteor } from 'meteor/meteor';
 import { defineListSource } from 'ui-next-meteor/server';
 import { PartnerModel, Partners } from '/imports/api/partners';
 import { seedPartners } from './seed';
+import { partnerActions } from './partnerActions';
 
 Meteor.startup(async () => {
   await Partners.createIndexAsync({ name: 1 });
@@ -15,4 +16,5 @@ defineListSource({
   // The demo has no accounts, so everyone sees the demo owner's records.
   // A real app would return e.g. { ownerId: userId }, or null to deny.
   scope: () => ({ ownerId: 'demo' }),
+  actions: partnerActions,
 });

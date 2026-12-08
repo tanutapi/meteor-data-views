@@ -3,6 +3,7 @@ export * from '../shared/query';
 export * from '../shared/search';
 export * from '../shared/groups';
 export * from '../shared/format';
+export * from '../shared/actions';
 export { useListSource, type UseListSourceOptions, type ListSourceState } from './useListSource';
 export { useListGroups, type ListGroupsState } from './useListGroups';
 export { useSearch, type SearchModel, type UseSearchOptions } from './useSearch';
@@ -10,3 +11,13 @@ export { SearchView, type SearchViewProps } from './SearchView';
 export { ListView, type ListViewProps, type ListColumn } from './ListView';
 export { Pager, parsePagerRange, type PagerProps } from './Pager';
 export { ControlPanel, type ControlPanelProps } from './ControlPanel';
+export { useListSelection, type ListSelection } from './useListSelection';
+export {
+  SelectionActions,
+  runServerAction,
+  downloadFile,
+  type SelectionActionsProps,
+  type ClientAction,
+} from './SelectionActions';
+export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
+export { ACTION_ICONS } from './icons';

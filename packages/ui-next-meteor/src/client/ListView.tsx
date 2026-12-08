@@ -39,6 +39,13 @@ export interface ListViewProps<T extends { _id: string }> {
   selection?: string[];
   onSelectionChange?: (ids: string[]) => void;
   /**
+   * Every record matching the search is selected ("Select all"): all boxes show
+   * ticked, and unticking one switches back to the ids on this page.
+   */
+  allSelected?: boolean;
+  /** Change to reload the list and open groups, e.g. after an action. */
+  refreshKey?: unknown;
+  /**
    * Height limit of the scroll area. The header row stays visible while the rows
    * scroll inside it. You can also size the list with CSS (e.g. a flex layout).
    */
@@ -66,6 +73,8 @@ interface Ctx {
   onRowClick?: (row: any) => void;
   /** Left offsets in px: [checkbox, ...sticky columns]. Empty when nothing is pinned. */
   stickyLeft: number[];
+  allSelected: boolean;
+  refreshKey: unknown;
 }
 
 /** Class and style for a pinned cell; index -1 is the checkbox column. */
@@ -95,6 +104,8 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
     groupLimit = 80,
     onRowClick,
     maxHeight,
+    allSelected = false,
+    refreshKey,
     className,
   } = props;
 
@@ -160,17 +171,26 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
     [props.selection, props.onSelectionChange],
   );
   const toggleRow = useCallback(
-    (id: string) => setSelection(selected.has(id) ? selectionIds.filter((x) => x !== id) : [...selectionIds, id]),
-    [selected, selectionIds, setSelection],
+    (id: string) => {
+      if (allSelected) {
+        // Leave "select all": keep the other rows of this page ticked.
+        setSelection(list.rows.map((r) => r._id).filter((x) => x !== id));
+        return;
+      }
+      setSelection(selected.has(id) ? selectionIds.filter((x) => x !== id) : [...selectionIds, id]);
+    },
+    [allSelected, list.rows, selected, selectionIds, setSelection],
   );
 
   const grouped = groupBy.length > 0;
   const pageIds = grouped ? [] : list.rows.map((r) => r._id);
-  const allOnPage = pageIds.length > 0 && pageIds.every((id) => selected.has(id));
+  const allOnPage = pageIds.length > 0 && (allSelected || pageIds.every((id) => selected.has(id)));
   const someOnPage = pageIds.some((id) => selected.has(id));
   const togglePage = () =>
     setSelection(
-      allOnPage
+      allSelected
+        ? []
+        : allOnPage
         ? selectionIds.filter((id) => !pageIds.includes(id))
         : Array.from(new Set([...selectionIds, ...pageIds])),
     );
@@ -182,7 +202,20 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
     onSortChange([{ field: col.field.name, dir }]);
   };
 
-  const ctx: Ctx = { model, collection, columns, sort, groupBy, groupLimit, selected, toggleRow, onRowClick, stickyLeft };
+  const ctx: Ctx = {
+    model,
+    collection,
+    columns,
+    sort,
+    groupBy,
+    groupLimit,
+    selected,
+    toggleRow,
+    onRowClick,
+    stickyLeft,
+    allSelected,
+    refreshKey,
+  };
 
   return (
     <ListCtx.Provider value={ctx}>
@@ -248,8 +281,8 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
 }
 
 function Row({ row, level }: { row: any; level: number }) {
-  const { columns, selected, toggleRow, onRowClick, stickyLeft } = useCtx();
-  const isSelected = selected.has(row._id);
+  const { columns, selected, toggleRow, onRowClick, stickyLeft, allSelected } = useCtx();
+  const isSelected = allSelected || selected.has(row._id);
   return (
     <tr
       className={`uin-list-row${isSelected ? ' is-selected' : ''}${onRowClick ? ' is-clickable' : ''}`}
@@ -285,9 +318,9 @@ function Row({ row, level }: { row: any; level: number }) {
 }
 
 function GroupLevel({ domain, level }: { domain: Domain; level: number }) {
-  const { model, groupBy, columns } = useCtx();
+  const { model, groupBy, columns, refreshKey } = useCtx();
   const field = groupBy[level];
-  const groups = useListGroups(model, { domain, groupBy: field });
+  const groups = useListGroups(model, { domain, groupBy: field, refreshKey });
   const fieldDef = getField(model, field);
 
   if (groups.error) {
@@ -354,8 +387,8 @@ function GroupRow({ group, label, domain, level }: { group: ListGroup; label: st
 }
 
 function GroupRecords({ domain, level }: { domain: Domain; level: number }) {
-  const { model, collection, sort, groupLimit, columns } = useCtx();
-  const list = useListSource(model, collection, { domain, sort, limit: groupLimit });
+  const { model, collection, sort, groupLimit, columns, refreshKey } = useCtx();
+  const list = useListSource(model, collection, { domain, sort, limit: groupLimit, refreshKey });
   return (
     <>
       {list.rows.map((row) => (

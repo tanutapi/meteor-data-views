@@ -1,3 +1,5 @@
+import { validateActionDefs, type ActionDef } from './actions';
+
 /**
  * A model describes a collection the way an Odoo model does: a technical name
  * plus a list of typed fields. Both client and server components read it, so
@@ -38,6 +40,8 @@ export interface ModelDef {
   /** Display name, e.g. `Contacts`. */
   label?: string;
   fields: ReadonlyArray<FieldDef>;
+  /** Actions on selected records, shown in the list's selection bar. */
+  actions?: ReadonlyArray<ActionDef>;
 }
 
 export function defineModel(model: ModelDef): ModelDef {
@@ -54,6 +58,7 @@ export function defineModel(model: ModelDef): ModelDef {
       throw new Error(`ui-next: selection field "${field.name}" needs a selection list`);
     }
   }
+  validateActionDefs(model.name, model.actions);
   return model;
 }
 

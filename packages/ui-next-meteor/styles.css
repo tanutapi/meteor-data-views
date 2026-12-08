@@ -287,17 +287,18 @@
 }
 
 .uin-control-panel-main {
-  display: grid;
-  grid-template-columns: 1fr minmax(280px, 2fr) 1fr;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: 12px 16px;
 }
 
 .uin-control-panel-left {
   display: flex;
+  flex: 1 0 auto;
   align-items: center;
   gap: 12px;
-  min-width: 0;
+  min-width: 160px;
 }
 
 .uin-control-panel-title {
@@ -306,12 +307,18 @@
   white-space: nowrap;
 }
 
+.uin-control-panel-search {
+  flex: 1 1 360px;
+  max-width: 720px;
+}
+
 .uin-control-panel-search .uin-searchview {
   max-width: none;
 }
 
 .uin-control-panel-right {
   display: flex;
+  flex: 1 0 auto;
   justify-content: flex-end;
 }
 
@@ -502,4 +509,213 @@
 .uin-list-more td > * {
   position: sticky;
   left: 8px;
+}
+
+/* Icons */
+.uin-icon {
+  flex: none;
+  vertical-align: -2px;
+}
+
+.uin-btn {
+  gap: 6px;
+}
+
+.uin-btn.is-open {
+  background: var(--uin-hover);
+}
+
+.uin-btn-danger {
+  background: #d23f3a;
+  border-color: #d23f3a;
+  color: #fff;
+}
+
+.uin-btn-danger:hover:not(:disabled) {
+  background: #b8322e;
+}
+
+.uin-btn-danger-outline {
+  color: #d23f3a;
+}
+
+/* Selection bar (Odoo 20) */
+.uin-selection {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 14px/1.4 var(--uin-font);
+}
+
+.uin-selection-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding-left: 10px;
+  border-radius: var(--uin-radius);
+  background: var(--uin-primary);
+  color: #fff;
+  white-space: nowrap;
+}
+
+.uin-selection-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  margin-left: 4px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--uin-accent);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.uin-selection-all:hover {
+  filter: brightness(1.1);
+}
+
+.uin-selection-clear {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  opacity: 0.8;
+  cursor: pointer;
+}
+
+.uin-selection-clear:hover {
+  opacity: 1;
+}
+
+/* Actions dropdown */
+.uin-actions {
+  position: relative;
+}
+
+.uin-actions-menu {
+  left: 0;
+  min-width: 200px;
+  padding: 6px 0;
+}
+
+.uin-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--uin-text);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.uin-dropdown-item:hover {
+  background: var(--uin-hover);
+}
+
+.uin-dropdown-item.is-danger {
+  color: #d23f3a;
+}
+
+.uin-dropdown-item-icon {
+  display: inline-flex;
+  width: 14px;
+  color: var(--uin-muted);
+}
+
+.uin-dropdown-item.is-danger .uin-dropdown-item-icon {
+  color: inherit;
+}
+
+.uin-dropdown-divider {
+  height: 0;
+  margin: 6px 0;
+  border-top: 1px solid var(--uin-border);
+}
+
+/* Modal */
+.uin-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 10vh;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.uin-modal {
+  width: min(500px, calc(100vw - 32px));
+  border-radius: 6px;
+  background: var(--uin-bg);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+  font: 14px/1.5 var(--uin-font);
+  color: var(--uin-text);
+}
+
+.uin-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--uin-border);
+}
+
+.uin-modal-header h4 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.uin-modal-close {
+  border: 0;
+  background: transparent;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--uin-muted);
+  cursor: pointer;
+}
+
+.uin-modal-body {
+  padding: 18px;
+}
+
+.uin-modal-footer {
+  display: flex;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--uin-border);
+}
+
+/* Toast */
+.uin-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 2100;
+  max-width: 360px;
+  padding: 10px 16px;
+  border-left: 4px solid var(--uin-accent);
+  border-radius: var(--uin-radius);
+  background: #fff;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  font: 14px/1.4 var(--uin-font);
+  color: var(--uin-text);
+}
+
+.uin-toast.is-error {
+  border-left-color: #d23f3a;
 }

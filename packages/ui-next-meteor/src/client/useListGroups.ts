@@ -12,7 +12,12 @@ export interface ListGroupsState extends GroupPage {
 /** Loads the groups (key and record count) for one group-by level. */
 export function useListGroups(
   model: ModelDef,
-  { domain = [], groupBy, limit = 80 }: { domain?: Domain; groupBy: string; limit?: number },
+  {
+    domain = [],
+    groupBy,
+    limit = 80,
+    refreshKey,
+  }: { domain?: Domain; groupBy: string; limit?: number; refreshKey?: unknown },
 ): ListGroupsState {
   const key = JSON.stringify([domain, groupBy, limit]);
   const [state, setState] = useState<ListGroupsState>({ groups: [], totalGroups: 0, loading: true, error: null });
@@ -29,7 +34,7 @@ export function useListGroups(
         if (id === requestId.current) setState({ groups: [], totalGroups: 0, loading: false, error });
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [model.name, key]);
+  }, [model.name, key, refreshKey]);
 
   return state;
 }

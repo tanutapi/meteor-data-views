@@ -45,4 +45,12 @@ export const PartnerModel = defineModel({
     { name: 'credit', type: 'monetary', searchable: true, sortable: true },
     { name: 'createdAt', type: 'datetime', label: 'Created on', sortable: true },
   ],
+  // Actions on selected rows. The server handlers live in server/partnerActions.ts.
+  actions: [
+    { name: 'setCompany', label: 'Set as company', icon: 'building', display: 'button' },
+    { name: 'setIndividual', label: 'Set as individual', icon: 'user' },
+    { name: 'exportCsv', label: 'Export', icon: 'download' },
+    { name: 'duplicate', label: 'Duplicate', icon: 'copy', group: 'edit' },
+    { name: 'delete', label: 'Delete', icon: 'trash', group: 'edit', danger: true, confirm: 'Are you sure you want to delete {count} records?' },
+  ],
 });
