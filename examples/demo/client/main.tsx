@@ -2,9 +2,9 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { Meteor } from 'meteor/meteor';
 import { RouterProvider } from '/imports/ui/router';
-import { restoreTheme, setTheme, type UinTheme } from 'ui-next-meteor/client';
+import { restoreTheme, setTheme, type UinTheme } from '@tanutapi/meteor-data-views/client';
 import { router } from '/imports/ui/Routes';
-import 'ui-next-meteor/styles.css';
+import '@tanutapi/meteor-data-views/styles.css';
 import './main.css';
 
 // Theme: 'auto' follows the OS unless a choice was saved. There is no theme button

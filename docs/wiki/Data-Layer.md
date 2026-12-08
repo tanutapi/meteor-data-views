@@ -3,7 +3,7 @@
 ## Server: `defineListSource`
 
 ```ts
-import { defineListSource } from 'ui-next-meteor/server';
+import { defineListSource } from '@tanutapi/meteor-data-views/server';
 
 defineListSource({
   model: PartnerModel,
@@ -33,7 +33,7 @@ Every one of them applies `scope`.
 ## Client: `useListSource`
 
 ```tsx
-import { useListSource, type Domain } from 'ui-next-meteor/client';
+import { useListSource, type Domain } from '@tanutapi/meteor-data-views/client';
 
 const list = useListSource(PartnerModel, Partners, {
   domain,

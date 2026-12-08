@@ -1,5 +1,5 @@
 import { Random } from 'meteor/random';
-import type { ActionHandler } from 'ui-next-meteor/server';
+import type { ActionHandler } from '@tanutapi/meteor-data-views/server';
 import { PartnerModel, Partners, type Partner } from '/imports/api/partners';
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;

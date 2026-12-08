@@ -1,4 +1,6 @@
-# UI Next for Meteor
+# meteor-data-views
+
+[![npm](https://img.shields.io/npm/v/@tanutapi/meteor-data-views)](https://www.npmjs.com/package/@tanutapi/meteor-data-views)
 
 Odoo-style data components for **Meteor 3.6 + React**: a search view, a list view, actions
 on selected rows and a form view, modelled on Odoo 20's
@@ -26,11 +28,20 @@ contacts in MongoDB._
   applies to every endpoint.
 - Light and dark themes, phone layout, no CSS framework needed.
 
+## Install
+
+```sh
+meteor npm install @tanutapi/meteor-data-views
+meteor add react-meteor-data check   # Meteor packages the library imports
+```
+
+Needs Meteor 3 and React 18 or later.
+
 ## Quick start
 
 ```ts
 // shared: imports/api/partners.ts
-import { defineModel } from 'ui-next-meteor';
+import { defineModel } from '@tanutapi/meteor-data-views';
 
 export const PartnerModel = defineModel({
   name: 'res.partner',
@@ -45,7 +56,7 @@ export const PartnerModel = defineModel({
 
 ```ts
 // server
-import { defineListSource } from 'ui-next-meteor/server';
+import { defineListSource } from '@tanutapi/meteor-data-views/server';
 
 defineListSource({
   model: PartnerModel,
@@ -56,8 +67,8 @@ defineListSource({
 
 ```tsx
 // client
-import 'ui-next-meteor/styles.css';
-import { ControlPanel, ListView, Pager, SearchView, useListSource, useSearch } from 'ui-next-meteor/client';
+import '@tanutapi/meteor-data-views/styles.css';
+import { ControlPanel, ListView, Pager, SearchView, useListSource, useSearch } from '@tanutapi/meteor-data-views/client';
 
 const search = useSearch(PartnerModel, { fields: [{ field: 'name' }, { field: 'country' }] });
 const list = useListSource(PartnerModel, Partners, { domain: search.domain });
@@ -75,7 +86,7 @@ The full walk-through is in [Getting Started](https://github.com/tanutapi/ui-nex
 ## Run the demo
 
 ```sh
-cd packages/ui-next-meteor && npm install && npm run build
+cd packages/meteor-data-views && npm install && npm run build
 cd ../../examples/demo && meteor npm install && meteor run   # http://localhost:3000
 ```
 
@@ -103,7 +114,7 @@ running Meteor in Claude Code cloud sessions.
 
 | Path | What it is |
 | --- | --- |
-| `packages/ui-next-meteor` | The library (TypeScript, built with tsup to `dist/`). |
+| `packages/meteor-data-views` | The library (TypeScript, built with tsup to `dist/`). |
 | `examples/demo` | Meteor 3.6.2 + React app using the library, with 5,000 seeded contacts. |
 | `docs/wiki` | Source of the [wiki](https://github.com/tanutapi/ui-next-meteor/wiki), published on every push to `main`. |
 | `docs/screenshots` | Screenshots used here and in the wiki. |

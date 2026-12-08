@@ -1,5 +1,5 @@
 import { Meteor } from 'meteor/meteor';
-import { defineListSource, defineSearchFavorites } from 'ui-next-meteor/server';
+import { defineListSource, defineSearchFavorites } from '@tanutapi/meteor-data-views/server';
 import { PartnerModel, Partners } from '/imports/api/partners';
 import { seedPartners } from './seed';
 import { partnerActions } from './partnerActions';

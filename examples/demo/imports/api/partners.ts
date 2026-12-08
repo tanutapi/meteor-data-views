@@ -1,5 +1,5 @@
 import { Mongo } from 'meteor/mongo';
-import { defineModel } from 'ui-next-meteor';
+import { defineModel } from '@tanutapi/meteor-data-views';
 
 export interface Partner {
   _id: string;

@@ -3,7 +3,7 @@
 A model describes a collection's fields once, in shared code. Every view, the server checks and the publication read from it.
 
 ```ts
-import { defineModel } from 'ui-next-meteor';
+import { defineModel } from '@tanutapi/meteor-data-views';
 
 export const PartnerModel = defineModel({
   name: 'res.partner',      // used in method and publication names

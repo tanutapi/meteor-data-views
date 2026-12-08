@@ -7,7 +7,7 @@ Each user saves the current search bar under a name, and can mark one as the def
 ## Server
 
 ```ts
-import { defineSearchFavorites } from 'ui-next-meteor/server';
+import { defineSearchFavorites } from '@tanutapi/meteor-data-views/server';
 
 defineSearchFavorites(); // collection `ui_next_favorites`, owner = logged-in user
 ```

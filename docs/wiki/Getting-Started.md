@@ -2,7 +2,16 @@
 
 ## Install
 
-The library is one npm package, `ui-next-meteor`, in `packages/ui-next-meteor`. It is not on npm yet, so the demo app installs it from the folder (see [[Development]]).
+The library is one npm package, [`@tanutapi/meteor-data-views`](https://www.npmjs.com/package/@tanutapi/meteor-data-views). Its source is in `packages/meteor-data-views`.
+
+```sh
+meteor npm install @tanutapi/meteor-data-views
+meteor add react-meteor-data check
+```
+
+It needs Meteor 3 and React 18 or later. React is a peer dependency, so the app's own copy is used. The Meteor packages `meteor`, `mongo`, `check` and `react-meteor-data` are imported as `meteor/*` at runtime; `meteor` and `mongo` come with every app.
+
+The demo app in this repository installs the library from the folder instead (see [[Development]]).
 
 ## Entry points
 
@@ -10,10 +19,10 @@ Server code never ships to the browser, because each side has its own entry poin
 
 | Import | Contents |
 | --- | --- |
-| `ui-next-meteor` | Shared: `defineModel`, field helpers, domain, sort and search types. |
-| `ui-next-meteor/client` | React hooks and components: `useListSource`, `useListGroups`, `useSearch`, `useSearchFavorites`, `useListSelection`, `<SearchView>`, `<ListView>`, `<Pager>`, `<ControlPanel>`, `<SelectionActions>`, `<FormView>` and its layout parts, `useFormRecord`, `setTheme`. Also re-exports the shared entry. |
-| `ui-next-meteor/server` | `defineListSource`, `defineSearchFavorites`. |
-| `ui-next-meteor/styles.css` | Odoo-style CSS with light and dark themes, themed with `--uin-*` CSS variables. No Bootstrap needed. |
+| `@tanutapi/meteor-data-views` | Shared: `defineModel`, field helpers, domain, sort and search types. |
+| `@tanutapi/meteor-data-views/client` | React hooks and components: `useListSource`, `useListGroups`, `useSearch`, `useSearchFavorites`, `useListSelection`, `<SearchView>`, `<ListView>`, `<Pager>`, `<ControlPanel>`, `<SelectionActions>`, `<FormView>` and its layout parts, `useFormRecord`, `setTheme`. Also re-exports the shared entry. |
+| `@tanutapi/meteor-data-views/server` | `defineListSource`, `defineSearchFavorites`. |
+| `@tanutapi/meteor-data-views/styles.css` | Odoo-style CSS with light and dark themes, themed with `--uin-*` CSS variables. No Bootstrap needed. |
 
 ## A list screen in five steps
 
@@ -22,7 +31,7 @@ Server code never ships to the browser, because each side has its own entry poin
 ```ts
 // imports/api/partners.ts
 import { Mongo } from 'meteor/mongo';
-import { defineModel } from 'ui-next-meteor';
+import { defineModel } from '@tanutapi/meteor-data-views';
 
 export const Partners = new Mongo.Collection<Partner>('partners');
 
@@ -42,7 +51,7 @@ export const PartnerModel = defineModel({
 **2. Register the list source** on the server. See [[Data Layer]].
 
 ```ts
-import { defineListSource } from 'ui-next-meteor/server';
+import { defineListSource } from '@tanutapi/meteor-data-views/server';
 
 defineListSource({
   model: PartnerModel,
@@ -54,7 +63,7 @@ defineListSource({
 **3. Describe the search.** See [[Search View]].
 
 ```ts
-import type { SearchSpec } from 'ui-next-meteor';
+import type { SearchSpec } from '@tanutapi/meteor-data-views';
 
 export const partnerSearch: SearchSpec = {
   fields: [{ field: 'name' }, { field: 'email' }, { field: 'country' }],
@@ -66,13 +75,13 @@ export const partnerSearch: SearchSpec = {
 **4. Load the styles once**, for example in `client/main.tsx`:
 
 ```ts
-import 'ui-next-meteor/styles.css';
+import '@tanutapi/meteor-data-views/styles.css';
 ```
 
 **5. Put the screen together.** See [[List View]].
 
 ```tsx
-import { ControlPanel, ListView, Pager, SearchView, useListSource, useSearch } from 'ui-next-meteor/client';
+import { ControlPanel, ListView, Pager, SearchView, useListSource, useSearch } from '@tanutapi/meteor-data-views/client';
 
 export function Contacts() {
   const search = useSearch(PartnerModel, partnerSearch);
@@ -108,5 +117,5 @@ From here, add [[Actions]] on selected rows, a [[Form View]] to open records, an
 
 | Path | What it is |
 | --- | --- |
-| `packages/ui-next-meteor` | The library (TypeScript, built with tsup to `dist/`). |
+| `packages/meteor-data-views` | The library (TypeScript, built with tsup to `dist/`). |
 | `examples/demo` | Meteor 3.6.2 + React app using the library, with 5,000 seeded contacts. Every feature in this wiki is wired up there. |

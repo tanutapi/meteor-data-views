@@ -23,7 +23,7 @@ A `scope(userId)` function returns the Mongo selector a user may read (or `null`
 
 ## Easy to reuse
 
-One npm package, `ui-next-meteor`, with separate client, server and shared entry points, and its own stylesheet instead of a CSS framework. See [[Getting Started]].
+One npm package, `@tanutapi/meteor-data-views`, with separate client, server and shared entry points, and its own stylesheet instead of a CSS framework. See [[Getting Started]].
 
 ## Odoo 20 as the reference
 

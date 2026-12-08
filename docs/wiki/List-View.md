@@ -7,7 +7,7 @@
 ## Usage
 
 ```tsx
-import { ControlPanel, ListView, Pager, SearchView, useListSource, useSearch } from 'ui-next-meteor/client';
+import { ControlPanel, ListView, Pager, SearchView, useListSource, useSearch } from '@tanutapi/meteor-data-views/client';
 
 const search = useSearch(PartnerModel, partnerSearch);
 const [sort, setSort] = useState<SortSpec>([{ field: 'name', dir: 'asc' }]);

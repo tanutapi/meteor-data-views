@@ -15,7 +15,7 @@ The list stays mounted under the form, so going back keeps its search, page and 
 With react-router, block the browser's back button while there are unsaved changes and reuse the form's dialog. The form reports `onDirtyChange(false)` synchronously before its own confirmed navigations, so they aren't blocked twice:
 
 ```tsx
-import { DiscardChangesDialog } from 'ui-next-meteor/client';
+import { DiscardChangesDialog } from '@tanutapi/meteor-data-views/client';
 
 const dirty = useRef(false);
 const blocker = useBlocker(({ currentLocation, nextLocation }) =>

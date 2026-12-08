@@ -21,7 +21,7 @@ import {
   Sheet,
   StatusBar,
   Title,
-} from 'ui-next-meteor/client';
+} from '@tanutapi/meteor-data-views/client';
 import { PartnerModel, Partners } from '/imports/api/partners';
 import { ContactsList } from './App';
 

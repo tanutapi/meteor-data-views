@@ -17,7 +17,7 @@ The attribute also works on any container, to theme just part of a page.
 ## Switching from JavaScript
 
 ```ts
-import { getTheme, restoreTheme, setTheme } from 'ui-next-meteor/client';
+import { getTheme, restoreTheme, setTheme } from '@tanutapi/meteor-data-views/client';
 
 restoreTheme('auto');                    // at startup: the saved choice, else 'auto'
 setTheme('dark', { remember: true });    // switch and save it in localStorage

@@ -9,7 +9,7 @@
 Like Odoo's `<search>` arch:
 
 ```ts
-import type { SearchSpec } from 'ui-next-meteor';
+import type { SearchSpec } from '@tanutapi/meteor-data-views';
 
 export const partnerSearch: SearchSpec = {
   // Typing in the box offers "Search <field> for: ..." for each of these.
@@ -29,7 +29,7 @@ export const partnerSearch: SearchSpec = {
 ## Connect it
 
 ```tsx
-import { SearchView, useListSource, useSearch } from 'ui-next-meteor/client';
+import { SearchView, useListSource, useSearch } from '@tanutapi/meteor-data-views/client';
 
 const search = useSearch(PartnerModel, partnerSearch, { defaultFilters: ['companies'] });
 const list = useListSource(PartnerModel, Partners, { domain: search.domain });

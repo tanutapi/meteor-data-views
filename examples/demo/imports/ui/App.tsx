@@ -11,7 +11,7 @@ import {
   useSearch,
   useSearchFavorites,
   type SortSpec,
-} from 'ui-next-meteor/client';
+} from '@tanutapi/meteor-data-views/client';
 import { PartnerModel, Partners } from '/imports/api/partners';
 import { partnerSearch } from '/imports/api/partnerSearch';
 

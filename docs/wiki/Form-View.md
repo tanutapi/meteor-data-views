@@ -61,7 +61,7 @@ A `validate` error whose `details` is `JSON.stringify({ fields: ['email'] })` ma
 Like an Odoo form arch:
 
 ```tsx
-import { Field, FormView, Group, Header, HeaderButton, Notebook, Page, Sheet, StatusBar, Title } from 'ui-next-meteor/client';
+import { Field, FormView, Group, Header, HeaderButton, Notebook, Page, Sheet, StatusBar, Title } from '@tanutapi/meteor-data-views/client';
 
 <FormView
   model={PartnerModel}
