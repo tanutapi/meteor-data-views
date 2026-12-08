@@ -7,12 +7,17 @@ Odoo-style data components for **Meteor 3.6 + React**. The first two are the
 and [list](https://www.odoo.com/documentation/20.0/developer/reference/user_interface/view_architectures.html#list)
 view architectures.
 
+![Demo app: the data-layer test page listing 5,000 seeded contacts, sorted by name, with search and an Odoo-style pager](docs/screenshots/demo-list.png)
+
+_The demo app today: the step 2 test page for the data layer (search by name, click a
+header to sort, page through 80 rows at a time). The real search and list views replace it._
+
 ## Roadmap
 
 | # | Step | Status |
 | --- | --- | --- |
 | 1 | Repo setup: library package + Meteor demo app with seeded data | Done |
-| 2 | Data layer: search method returns page ids, publication by ids | Done (unit tested, not yet run inside Meteor) |
+| 2 | Data layer: search method returns page ids, publication by ids | Done (unit tested, verified in the demo app) |
 | 3 | Search view: field search, preset filters, group-by, removable facets | Next |
 | 4 | List view: columns from the model, click-to-sort, row selection, Odoo pager (`1-80 / 1,234`) | Planned |
 | - | Later: grouped rows, inline editing, form and kanban views | Ideas |
@@ -139,6 +144,11 @@ cd examples/demo
 meteor npm install
 meteor run         # http://localhost:3000
 ```
+
+The demo's `.npmrc` sets `install-links=true`, so npm copies the built library into
+`node_modules` instead of symlinking the package folder. A symlink would pull in the
+library's own dev copy of React and break hooks ("Invalid hook call"). After rebuilding
+the library, run `meteor npm install` in the demo again to pick up the new `dist/`.
 
 ### Running Meteor in Claude Code cloud sessions
 
