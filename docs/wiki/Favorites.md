@@ -1,13 +1,13 @@
 # Favorites
 
-![Favorites column with a saved default search "Som or big credit" applied](https://github.com/tanutapi/ui-next-meteor/blob/main/docs/screenshots/favorites.png?raw=true)
+![Favorites column with a saved default search "Som or big credit" applied](https://github.com/tanutapi/meteor-data-views/blob/main/docs/screenshots/favorites.png?raw=true)
 
 Each user saves the current search bar under a name, and can mark one as the default that applies when the list opens. Favorites are stored on the server, private to their owner.
 
 ## Server
 
 ```ts
-import { defineSearchFavorites } from 'ui-next-meteor/server';
+import { defineSearchFavorites } from '@tanutapi/meteor-data-views/server';
 
 defineSearchFavorites(); // collection `ui_next_favorites`, owner = logged-in user
 ```

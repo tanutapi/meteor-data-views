@@ -1,8 +1,8 @@
 # Actions
 
-![Three rows selected: a "3 selected" pill, a "Set as company" button and the open Actions menu](https://github.com/tanutapi/ui-next-meteor/blob/main/docs/screenshots/actions-menu.png?raw=true)
+![Three rows selected: a "3 selected" pill, a "Set as company" button and the open Actions menu](https://github.com/tanutapi/meteor-data-views/blob/main/docs/screenshots/actions-menu.png?raw=true)
 
-![After "Select all": the pill reads "All 5,000 selected"](https://github.com/tanutapi/ui-next-meteor/blob/main/docs/screenshots/actions-select-all.png?raw=true)
+![After "Select all": the pill reads "All 5,000 selected"](https://github.com/tanutapi/meteor-data-views/blob/main/docs/screenshots/actions-select-all.png?raw=true)
 
 Like Odoo 20: once rows are ticked, the control panel shows a filled **"N selected"** pill (with **→ Select all N** when the whole page is ticked and the search has more, and ✕ to unselect), the model's button actions, and a **⚙ Actions** dropdown. After "Select all" it reads **"All N selected"** and the action runs on the search domain instead of ids.
 

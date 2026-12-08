@@ -3,7 +3,7 @@
 ## Library
 
 ```sh
-cd packages/ui-next-meteor
+cd packages/meteor-data-views
 npm install
 npm test           # vitest
 npm run typecheck
@@ -32,6 +32,16 @@ A plain `npm install` won't refresh that copy, so after changing the library run
 cd examples/demo
 meteor npm run sync:lib   # rebuilds the library, deletes the old copy, installs the new one
 ```
+
+## Releasing to npm
+
+The library is published to npm as `@tanutapi/meteor-data-views` by the **Publish to npm** workflow (`.github/workflows/publish.yml`). It uses npm trusted publishing, so no npm token is stored in GitHub, and every version gets a provenance statement linking it to the commit that built it.
+
+1. In a PR, bump `version` in `packages/meteor-data-views/package.json` (0.x: bump the minor for new features or breaking changes, the patch for fixes) and merge it.
+2. On GitHub, create a release with a tag `v<version>` that matches `package.json`, for example `v0.6.0`.
+3. The workflow checks the tag against `package.json`, runs typecheck, tests and the build, and publishes. A tag with a pre-release suffix (`v0.6.0-beta.1`) publishes under the `next` dist-tag instead of `latest`.
+
+The workflow can also be run by hand from the Actions tab with **dry run** on, which packs and checks everything without publishing.
 
 ## Running Meteor in Claude Code cloud sessions
 

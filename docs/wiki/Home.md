@@ -1,8 +1,10 @@
-# UI Next for Meteor
+# meteor-data-views
+
+Install from npm: `meteor npm install @tanutapi/meteor-data-views` (see [[Getting Started]]).
 
 Odoo-style data components for **Meteor 3.6 + React**: a search view, a list view, actions on selected rows and a form view, modelled on Odoo 20's [view architectures](https://www.odoo.com/documentation/20.0/developer/reference/user_interface/view_architectures.html).
 
-![Contacts list view with control panel: title, search bar and pager above a sortable list](https://github.com/tanutapi/ui-next-meteor/blob/main/docs/screenshots/list-flat.png?raw=true)
+![Contacts list view with control panel: title, search bar and pager above a sortable list](https://github.com/tanutapi/meteor-data-views/blob/main/docs/screenshots/list-flat.png?raw=true)
 
 _The Contacts list in the Meteor 3.6.2 demo app (`examples/demo`), with 5,000 seeded contacts in MongoDB._
 

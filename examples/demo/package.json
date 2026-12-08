@@ -3,8 +3,8 @@
   "private": true,
   "scripts": {
     "start": "meteor run",
-    "build:lib": "npm --prefix ../../packages/ui-next-meteor run build",
-    "sync:lib": "npm --prefix ../../packages/ui-next-meteor run build && rm -rf node_modules/ui-next-meteor && npm install --no-save ../../packages/ui-next-meteor"
+    "build:lib": "npm --prefix ../../packages/meteor-data-views run build",
+    "sync:lib": "npm --prefix ../../packages/meteor-data-views run build && rm -rf node_modules/@tanutapi/meteor-data-views && npm install --no-save ../../packages/meteor-data-views"
   },
   "dependencies": {
     "@babel/runtime": "^7.28.0",
@@ -12,7 +12,7 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router": "^7.18.7",
-    "ui-next-meteor": "file:../../packages/ui-next-meteor"
+    "@tanutapi/meteor-data-views": "file:../../packages/meteor-data-views"
   },
   "devDependencies": {
     "@types/meteor": "^2.9.11",

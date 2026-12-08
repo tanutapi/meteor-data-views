@@ -1,6 +1,6 @@
 # Theming and Phones
 
-<img src="https://github.com/tanutapi/ui-next-meteor/blob/main/docs/screenshots/dark-grouped.png?raw=true" alt="Grouped contacts list in dark mode" width="640"> <img src="https://github.com/tanutapi/ui-next-meteor/blob/main/docs/screenshots/phone-actions-dark.png?raw=true" alt="Phone, dark mode: selection pill, gear button and the actions menu as a bottom sheet" width="180"> <img src="https://github.com/tanutapi/ui-next-meteor/blob/main/docs/screenshots/phone-selected.png?raw=true" alt="Phone, light mode: 3 selected, pager, search and list" width="180">
+<img src="https://github.com/tanutapi/meteor-data-views/blob/main/docs/screenshots/dark-grouped.png?raw=true" alt="Grouped contacts list in dark mode" width="640"> <img src="https://github.com/tanutapi/meteor-data-views/blob/main/docs/screenshots/phone-actions-dark.png?raw=true" alt="Phone, dark mode: selection pill, gear button and the actions menu as a bottom sheet" width="180"> <img src="https://github.com/tanutapi/meteor-data-views/blob/main/docs/screenshots/phone-selected.png?raw=true" alt="Phone, light mode: 3 selected, pager, search and list" width="180">
 
 ## Dark mode
 
@@ -17,7 +17,7 @@ The attribute also works on any container, to theme just part of a page.
 ## Switching from JavaScript
 
 ```ts
-import { getTheme, restoreTheme, setTheme } from 'ui-next-meteor/client';
+import { getTheme, restoreTheme, setTheme } from '@tanutapi/meteor-data-views/client';
 
 restoreTheme('auto');                    // at startup: the saved choice, else 'auto'
 setTheme('dark', { remember: true });    // switch and save it in localStorage

@@ -1,4 +1,6 @@
-# UI Next for Meteor
+# meteor-data-views
+
+[![npm](https://img.shields.io/npm/v/@tanutapi/meteor-data-views)](https://www.npmjs.com/package/@tanutapi/meteor-data-views)
 
 Odoo-style data components for **Meteor 3.6 + React**: a search view, a list view, actions
 on selected rows and a form view, modelled on Odoo 20's
@@ -9,7 +11,7 @@ on selected rows and a form view, modelled on Odoo 20's
 _The Contacts list in the Meteor 3.6.2 demo app (`examples/demo`), with 5,000 seeded
 contacts in MongoDB._
 
-**Documentation is in the [wiki](https://github.com/tanutapi/ui-next-meteor/wiki).**
+**Documentation is in the [wiki](https://github.com/tanutapi/meteor-data-views/wiki).**
 
 ## Features
 
@@ -26,11 +28,20 @@ contacts in MongoDB._
   applies to every endpoint.
 - Light and dark themes, phone layout, no CSS framework needed.
 
+## Install
+
+```sh
+meteor npm install @tanutapi/meteor-data-views
+meteor add react-meteor-data check   # Meteor packages the library imports
+```
+
+Needs Meteor 3 and React 18 or later.
+
 ## Quick start
 
 ```ts
 // shared: imports/api/partners.ts
-import { defineModel } from 'ui-next-meteor';
+import { defineModel } from '@tanutapi/meteor-data-views';
 
 export const PartnerModel = defineModel({
   name: 'res.partner',
@@ -45,7 +56,7 @@ export const PartnerModel = defineModel({
 
 ```ts
 // server
-import { defineListSource } from 'ui-next-meteor/server';
+import { defineListSource } from '@tanutapi/meteor-data-views/server';
 
 defineListSource({
   model: PartnerModel,
@@ -56,8 +67,8 @@ defineListSource({
 
 ```tsx
 // client
-import 'ui-next-meteor/styles.css';
-import { ControlPanel, ListView, Pager, SearchView, useListSource, useSearch } from 'ui-next-meteor/client';
+import '@tanutapi/meteor-data-views/styles.css';
+import { ControlPanel, ListView, Pager, SearchView, useListSource, useSearch } from '@tanutapi/meteor-data-views/client';
 
 const search = useSearch(PartnerModel, { fields: [{ field: 'name' }, { field: 'country' }] });
 const list = useListSource(PartnerModel, Partners, { domain: search.domain });
@@ -70,40 +81,40 @@ const list = useListSource(PartnerModel, Partners, { domain: search.domain });
 <ListView model={PartnerModel} collection={Partners} list={list} columns={['name', 'country']} />
 ```
 
-The full walk-through is in [Getting Started](https://github.com/tanutapi/ui-next-meteor/wiki/Getting-Started).
+The full walk-through is in [Getting Started](https://github.com/tanutapi/meteor-data-views/wiki/Getting-Started).
 
 ## Run the demo
 
 ```sh
-cd packages/ui-next-meteor && npm install && npm run build
+cd packages/meteor-data-views && npm install && npm run build
 cd ../../examples/demo && meteor npm install && meteor run   # http://localhost:3000
 ```
 
-See [Development](https://github.com/tanutapi/ui-next-meteor/wiki/Development) for tests, refreshing the library in the demo, and
+See [Development](https://github.com/tanutapi/meteor-data-views/wiki/Development) for tests, refreshing the library in the demo, and
 running Meteor in Claude Code cloud sessions.
 
 ## Documentation
 
 | Page | Covers |
 | --- | --- |
-| [Getting Started](https://github.com/tanutapi/ui-next-meteor/wiki/Getting-Started) | Install, entry points, a list screen in five steps |
-| [Design Decisions](https://github.com/tanutapi/ui-next-meteor/wiki/Design-Decisions) | Pagination, field and permission checks |
-| [Models and Fields](https://github.com/tanutapi/ui-next-meteor/wiki/Models-and-Fields) | `defineModel`, field types and options |
-| [Data Layer](https://github.com/tanutapi/ui-next-meteor/wiki/Data-Layer) | `defineListSource`, `useListSource`, domains |
-| [Search View](https://github.com/tanutapi/ui-next-meteor/wiki/Search-View) | Search spec, date filters, custom filters |
-| [Favorites](https://github.com/tanutapi/ui-next-meteor/wiki/Favorites) | Saved searches per user |
-| [List View](https://github.com/tanutapi/ui-next-meteor/wiki/List-View) | Columns, sorting, pager, grouping, totals, optional columns |
-| [Actions](https://github.com/tanutapi/ui-next-meteor/wiki/Actions) | Selection bar, ⚙ Actions menu, server handlers |
-| [Form View](https://github.com/tanutapi/ui-next-meteor/wiki/Form-View) | Editing and creating records |
-| [Routing](https://github.com/tanutapi/ui-next-meteor/wiki/Routing) | URLs per record, guarding the back button |
-| [Theming and Phones](https://github.com/tanutapi/ui-next-meteor/wiki/Theming-and-Phones) | Dark mode, `setTheme`, CSS variables, phone layout |
-| [Development](https://github.com/tanutapi/ui-next-meteor/wiki/Development) | Building, testing and running the demo |
+| [Getting Started](https://github.com/tanutapi/meteor-data-views/wiki/Getting-Started) | Install, entry points, a list screen in five steps |
+| [Design Decisions](https://github.com/tanutapi/meteor-data-views/wiki/Design-Decisions) | Pagination, field and permission checks |
+| [Models and Fields](https://github.com/tanutapi/meteor-data-views/wiki/Models-and-Fields) | `defineModel`, field types and options |
+| [Data Layer](https://github.com/tanutapi/meteor-data-views/wiki/Data-Layer) | `defineListSource`, `useListSource`, domains |
+| [Search View](https://github.com/tanutapi/meteor-data-views/wiki/Search-View) | Search spec, date filters, custom filters |
+| [Favorites](https://github.com/tanutapi/meteor-data-views/wiki/Favorites) | Saved searches per user |
+| [List View](https://github.com/tanutapi/meteor-data-views/wiki/List-View) | Columns, sorting, pager, grouping, totals, optional columns |
+| [Actions](https://github.com/tanutapi/meteor-data-views/wiki/Actions) | Selection bar, ⚙ Actions menu, server handlers |
+| [Form View](https://github.com/tanutapi/meteor-data-views/wiki/Form-View) | Editing and creating records |
+| [Routing](https://github.com/tanutapi/meteor-data-views/wiki/Routing) | URLs per record, guarding the back button |
+| [Theming and Phones](https://github.com/tanutapi/meteor-data-views/wiki/Theming-and-Phones) | Dark mode, `setTheme`, CSS variables, phone layout |
+| [Development](https://github.com/tanutapi/meteor-data-views/wiki/Development) | Building, testing and running the demo |
 
 ## Repository layout
 
 | Path | What it is |
 | --- | --- |
-| `packages/ui-next-meteor` | The library (TypeScript, built with tsup to `dist/`). |
+| `packages/meteor-data-views` | The library (TypeScript, built with tsup to `dist/`). |
 | `examples/demo` | Meteor 3.6.2 + React app using the library, with 5,000 seeded contacts. |
-| `docs/wiki` | Source of the [wiki](https://github.com/tanutapi/ui-next-meteor/wiki), published on every push to `main`. |
+| `docs/wiki` | Source of the [wiki](https://github.com/tanutapi/meteor-data-views/wiki), published on every push to `main`. |
 | `docs/screenshots` | Screenshots used here and in the wiki. |

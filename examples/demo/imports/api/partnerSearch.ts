@@ -1,4 +1,4 @@
-import type { SearchSpec } from 'ui-next-meteor';
+import type { SearchSpec } from '@tanutapi/meteor-data-views';
 
 // The demo's search view arch, like Odoo's <search> for res.partner.
 export const partnerSearch: SearchSpec = {

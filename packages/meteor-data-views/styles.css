@@ -1,4 +1,4 @@
-/* ui-next-meteor: Odoo-style look. Override the variables to theme it.
+/* @tanutapi/meteor-data-views: Odoo-style look. Override the variables to theme it.
    Dark mode: set data-uin-theme="dark" on <html> (or any container), or
    data-uin-theme="auto" to follow the operating system. */
 :root,

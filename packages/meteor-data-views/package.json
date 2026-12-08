@@ -1,0 +1,83 @@
+{
+  "name": "@tanutapi/meteor-data-views",
+  "version": "0.5.0",
+  "description": "Odoo-style data views for Meteor 3 + React: search, list (grouping, totals, actions) and form views with safe server-side paging",
+  "keywords": [
+    "meteor",
+    "meteorjs",
+    "react",
+    "odoo",
+    "datagrid",
+    "data-grid",
+    "list-view",
+    "form-view",
+    "search-view",
+    "admin"
+  ],
+  "license": "MIT",
+  "author": "tanutapi",
+  "homepage": "https://github.com/tanutapi/meteor-data-views/wiki",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tanutapi/meteor-data-views.git",
+    "directory": "packages/meteor-data-views"
+  },
+  "bugs": {
+    "url": "https://github.com/tanutapi/meteor-data-views/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "import": "./dist/client.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.js"
+    },
+    "./styles.css": "./styles.css"
+  },
+  "files": [
+    "dist",
+    "client.js",
+    "client.d.ts",
+    "server.js",
+    "server.d.ts",
+    "styles.css",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "@types/meteor": "^2.9.11",
+    "@types/react": "^19.3.3",
+    "react": "^19.3.1",
+    "tsup": "^9.0.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
