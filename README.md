@@ -21,6 +21,7 @@ contacts in MongoDB._
 | 3 | Search view: field search, preset filters, group-by, removable facets | Done (verified in the Meteor demo app) |
 | 4 | List view: columns from the model, click-to-sort, row selection, Odoo pager (`1-80 / 1,234`), grouped rows | Done (verified in the Meteor demo app) |
 | 5 | Actions on selected rows (Odoo 20 selection bar, ⚙ Actions menu, confirm dialog, Select all) | Done (checked in a browser with sample data; not yet re-run in Meteor) |
+| 6 | Phone layout and dark mode | Done (checked in a browser with sample data; not yet re-run in Meteor) |
 | - | Later: group sums for numeric columns, inline editing, favorites, custom filters, form and kanban views | Ideas |
 
 ## Design decisions
@@ -55,7 +56,7 @@ Entry points:
 | --- | --- |
 | `ui-next-meteor` | Shared: `defineModel`, field helpers, domain and sort types. |
 | `ui-next-meteor/client` | React hooks and components: `useListSource`, `useListGroups`, `useSearch`, `<SearchView>`, `<ListView>`, `<Pager>`, `<ControlPanel>`. |
-| `ui-next-meteor/styles.css` | Odoo-style CSS. Theme it with the `--uin-*` CSS variables. |
+| `ui-next-meteor/styles.css` | Odoo-style CSS with light and dark themes. Theme it with the `--uin-*` CSS variables. |
 | `ui-next-meteor/server` | `defineListSource`. |
 
 ## Usage
@@ -326,6 +327,31 @@ const list = useListSource(PartnerModel, Partners, { domain: search.domain, sort
 
 Screens can add browser-only actions with `extraActions={[{ name, label, run(target, count) }]}`.
 In grouped lists, rows ticked inside open groups work the same way ("Select all" is off).
+
+### 7. Dark mode and phones
+
+<img src="docs/screenshots/dark-grouped.png" alt="Grouped contacts list in dark mode" width="640"> <img src="docs/screenshots/phone-actions-dark.png" alt="Phone, dark mode: selection pill, gear button and the actions menu as a bottom sheet" width="180"> <img src="docs/screenshots/phone-selected.png" alt="Phone, light mode: 3 selected, pager, search and list" width="180">
+
+_Screenshots rendered in a browser with sample data._
+
+**Dark mode** is opt-in, so an app without dark styles isn't half-darkened:
+
+```html
+<html data-uin-theme="dark">  <!-- always dark -->
+<html data-uin-theme="auto">  <!-- follow the operating system -->
+<html data-uin-theme="light"> <!-- default -->
+```
+
+The attribute also works on any container, to theme just part of a page. Every color is a
+`--uin-*` variable (`--uin-bg`, `--uin-text`, `--uin-primary`, `--uin-page-bg`, ...), so a
+brand theme is a few overrides. The demo has an Auto / Light / Dark switch next to the pager.
+
+**Phones** (under 768px, `SMALL_SCREEN_QUERY`): the control panel becomes two rows (title or
+selection bar with the pager, then a full-width search); the title hides while rows are
+selected; button actions move into the ⚙ menu, which drops its label; "Select all N" becomes
+"All"; the Actions menu opens as a bottom sheet; the Filters / Group By panel stacks its
+columns; and the list keeps scrolling sideways with pinned columns. `useIsSmall()` is
+exported for apps that want the same breakpoint.
 
 ## Development
 

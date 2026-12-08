@@ -1,15 +1,87 @@
-/* ui-next-meteor: Odoo-style look. Override the variables to theme it. */
-:root {
+/* ui-next-meteor: Odoo-style look. Override the variables to theme it.
+   Dark mode: set data-uin-theme="dark" on <html> (or any container), or
+   data-uin-theme="auto" to follow the operating system. */
+:root,
+[data-uin-theme='light'] {
   --uin-primary: #714b67;
+  --uin-primary-hover: #5f3f57;
   --uin-primary-soft: #f3eef2;
+  --uin-on-primary: #ffffff;
   --uin-accent: #017e84;
   --uin-text: #374151;
   --uin-muted: #6b7280;
   --uin-border: #d8dadd;
   --uin-bg: #ffffff;
+  --uin-page-bg: #f9fafb;
   --uin-hover: #f3f4f6;
+  --uin-chip: #e7e9ed;
+  --uin-row-border: #eceef0;
+  --uin-row-hover: #f8f9fa;
+  --uin-group-bg: #f1f2f4;
+  --uin-group-hover: #e7e9ed;
+  --uin-danger: #d23f3a;
+  --uin-danger-hover: #b8322e;
+  --uin-focus-ring: rgba(113, 75, 103, 0.15);
+  --uin-shadow: rgba(0, 0, 0, 0.12);
+  --uin-shadow-lg: rgba(0, 0, 0, 0.22);
+  --uin-backdrop: rgba(0, 0, 0, 0.4);
   --uin-radius: 4px;
   --uin-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Ubuntu, 'Noto Sans', Arial, sans-serif;
+  color-scheme: light;
+}
+
+[data-uin-theme='dark'] {
+  --uin-primary: #9a6b8e;
+  --uin-primary-hover: #ab7d9f;
+  --uin-primary-soft: #3a2f3a;
+  --uin-on-primary: #ffffff;
+  --uin-accent: #17a2a8;
+  --uin-text: #d6d8de;
+  --uin-muted: #969aa6;
+  --uin-border: #3e4250;
+  --uin-bg: #262a36;
+  --uin-page-bg: #1f222c;
+  --uin-hover: #303443;
+  --uin-chip: #3a3e4c;
+  --uin-row-border: #333745;
+  --uin-row-hover: #2c303d;
+  --uin-group-bg: #2e3240;
+  --uin-group-hover: #373b4a;
+  --uin-danger: #e5625d;
+  --uin-danger-hover: #ef7a75;
+  --uin-focus-ring: rgba(154, 107, 142, 0.35);
+  --uin-shadow: rgba(0, 0, 0, 0.45);
+  --uin-shadow-lg: rgba(0, 0, 0, 0.6);
+  --uin-backdrop: rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-uin-theme='auto'] {
+    --uin-primary: #9a6b8e;
+    --uin-primary-hover: #ab7d9f;
+    --uin-primary-soft: #3a2f3a;
+    --uin-on-primary: #ffffff;
+    --uin-accent: #17a2a8;
+    --uin-text: #d6d8de;
+    --uin-muted: #969aa6;
+    --uin-border: #3e4250;
+    --uin-bg: #262a36;
+    --uin-page-bg: #1f222c;
+    --uin-hover: #303443;
+    --uin-chip: #3a3e4c;
+    --uin-row-border: #333745;
+    --uin-row-hover: #2c303d;
+    --uin-group-bg: #2e3240;
+    --uin-group-hover: #373b4a;
+    --uin-danger: #e5625d;
+    --uin-danger-hover: #ef7a75;
+    --uin-focus-ring: rgba(154, 107, 142, 0.35);
+    --uin-shadow: rgba(0, 0, 0, 0.45);
+    --uin-shadow-lg: rgba(0, 0, 0, 0.6);
+    --uin-backdrop: rgba(0, 0, 0, 0.6);
+    color-scheme: dark;
+  }
 }
 
 .uin-searchview {
@@ -30,7 +102,7 @@
 
 .uin-searchview-bar:focus-within {
   border-color: var(--uin-primary);
-  box-shadow: 0 0 0 2px rgba(113, 75, 103, 0.15);
+  box-shadow: 0 0 0 2px var(--uin-focus-ring);
 }
 
 .uin-searchview-input-wrap {
@@ -83,7 +155,7 @@
   align-items: center;
   max-width: 100%;
   border-radius: 3px;
-  background: #e7e9ed;
+  background: var(--uin-chip);
   font-size: 13px;
   overflow: hidden;
 }
@@ -93,7 +165,7 @@
   align-items: center;
   align-self: stretch;
   padding: 1px 6px;
-  color: #fff;
+  color: var(--uin-on-primary);
   background: var(--uin-primary);
   font-weight: 500;
 }
@@ -136,7 +208,7 @@
   background: var(--uin-bg);
   border: 1px solid var(--uin-border);
   border-radius: var(--uin-radius);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 6px 16px var(--uin-shadow);
 }
 
 .uin-autocomplete {
@@ -251,11 +323,11 @@
 .uin-btn-primary {
   background: var(--uin-primary);
   border-color: var(--uin-primary);
-  color: #fff;
+  color: var(--uin-on-primary);
 }
 
 .uin-btn-primary:hover:not(:disabled) {
-  background: #5f3f57;
+  background: var(--uin-primary-hover);
 }
 
 .uin-btn-group {
@@ -377,7 +449,7 @@
 .uin-list-table th,
 .uin-list-table td {
   padding: 6px 8px;
-  border-bottom: 1px solid #eceef0;
+  border-bottom: 1px solid var(--uin-row-border);
   text-align: left;
   white-space: nowrap;
   overflow: hidden;
@@ -446,7 +518,7 @@
 }
 
 .uin-list-row:hover {
-  background: #f8f9fa;
+  background: var(--uin-row-hover);
 }
 
 .uin-list-row.is-clickable {
@@ -459,14 +531,14 @@
 
 .uin-list-group th {
   overflow: visible;
-  background: #f1f2f4;
+  background: var(--uin-group-bg);
   font-weight: 600;
   cursor: pointer;
   user-select: none;
 }
 
 .uin-list-group:hover th {
-  background: #e7e9ed;
+  background: var(--uin-group-hover);
 }
 
 .uin-list-group-label {
@@ -526,17 +598,17 @@
 }
 
 .uin-btn-danger {
-  background: #d23f3a;
-  border-color: #d23f3a;
-  color: #fff;
+  background: var(--uin-danger);
+  border-color: var(--uin-danger);
+  color: var(--uin-on-primary);
 }
 
 .uin-btn-danger:hover:not(:disabled) {
-  background: #b8322e;
+  background: var(--uin-danger-hover);
 }
 
 .uin-btn-danger-outline {
-  color: #d23f3a;
+  color: var(--uin-danger);
 }
 
 /* Selection bar (Odoo 20) */
@@ -555,7 +627,7 @@
   padding-left: 10px;
   border-radius: var(--uin-radius);
   background: var(--uin-primary);
-  color: #fff;
+  color: var(--uin-on-primary);
   white-space: nowrap;
 }
 
@@ -569,7 +641,7 @@
   border: 0;
   border-radius: 3px;
   background: var(--uin-accent);
-  color: #fff;
+  color: var(--uin-on-primary);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
@@ -586,7 +658,7 @@
   padding: 0 8px;
   border: 0;
   background: transparent;
-  color: #fff;
+  color: var(--uin-on-primary);
   opacity: 0.8;
   cursor: pointer;
 }
@@ -626,7 +698,7 @@
 }
 
 .uin-dropdown-item.is-danger {
-  color: #d23f3a;
+  color: var(--uin-danger);
 }
 
 .uin-dropdown-item-icon {
@@ -654,14 +726,14 @@
   align-items: flex-start;
   justify-content: center;
   padding-top: 10vh;
-  background: rgba(0, 0, 0, 0.4);
+  background: var(--uin-backdrop);
 }
 
 .uin-modal {
   width: min(500px, calc(100vw - 32px));
   border-radius: 6px;
   background: var(--uin-bg);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 12px 32px var(--uin-shadow-lg);
   font: 14px/1.5 var(--uin-font);
   color: var(--uin-text);
 }
@@ -710,12 +782,121 @@
   padding: 10px 16px;
   border-left: 4px solid var(--uin-accent);
   border-radius: var(--uin-radius);
-  background: #fff;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  background: var(--uin-bg);
+  box-shadow: 0 6px 20px var(--uin-shadow-lg);
   font: 14px/1.4 var(--uin-font);
   color: var(--uin-text);
 }
 
 .uin-toast.is-error {
-  border-left-color: #d23f3a;
+  border-left-color: var(--uin-danger);
+}
+
+/* Phones (keep in sync with SMALL_SCREEN_QUERY in useIsSmall.ts) */
+@media (max-width: 767.98px) {
+  .uin-control-panel {
+    padding: 8px 10px;
+  }
+
+  .uin-control-panel-main {
+    gap: 8px;
+  }
+
+  /* Row 1: title or selection bar, pager on the right. Row 2: search, full width. */
+  .uin-control-panel-left {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .uin-control-panel-right {
+    flex: 0 0 auto;
+  }
+
+  .uin-control-panel-search {
+    order: 3;
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .uin-control-panel-left:has(.uin-selection) .uin-control-panel-title {
+    display: none;
+  }
+
+  .uin-control-panel-title {
+    font-size: 16px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .uin-pager {
+    gap: 4px;
+    font-size: 13px;
+  }
+
+  .uin-pager .uin-btn {
+    min-width: 28px;
+    height: 28px;
+    padding: 0 6px;
+  }
+
+  .uin-selection {
+    min-width: 0;
+  }
+
+  .uin-selection-box {
+    padding-left: 8px;
+  }
+
+  /* Menus open as a sheet at the bottom of the screen. */
+  .uin-actions-menu {
+    position: fixed;
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    min-width: 0;
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+
+  .uin-actions-menu .uin-dropdown-item {
+    padding: 10px 16px;
+  }
+
+  .uin-searchpanel {
+    left: 0;
+    right: 0;
+    min-width: 0;
+    flex-direction: column;
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+
+  .uin-searchpanel-col + .uin-searchpanel-col {
+    border-left: 0;
+    border-top: 1px solid var(--uin-border);
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+
+  .uin-autocomplete {
+    right: 0;
+  }
+
+  .uin-list-table th,
+  .uin-list-table td {
+    padding: 6px;
+    max-width: 220px;
+  }
+
+  .uin-toast {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    max-width: none;
+  }
+
+  .uin-modal-backdrop {
+    padding-top: 6vh;
+  }
 }

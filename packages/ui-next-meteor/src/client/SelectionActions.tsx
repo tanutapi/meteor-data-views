@@ -6,6 +6,7 @@ import { confirmText, groupActions, type ActionDef, type ActionResult, type Acti
 import type { ListSelection } from './useListSelection';
 import { ConfirmDialog } from './ConfirmDialog';
 import { ACTION_ICONS } from './icons';
+import { useIsSmall } from './useIsSmall';
 
 /** An action that runs in the browser instead of calling the server. */
 export interface ClientAction extends ActionDef {
@@ -67,6 +68,8 @@ export function SelectionActions({
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  // On phones, button actions move into the menu and labels get shorter (as in Odoo).
+  const small = useIsSmall();
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -85,8 +88,8 @@ export function SelectionActions({
 
   const count = selection.count(total);
   const all: ActionDef[] = [...(model.actions ?? []), ...extraActions];
-  const buttons = all.filter((a) => a.display === 'button');
-  const menu = groupActions(all.filter((a) => a.display !== 'button'));
+  const buttons = small ? [] : all.filter((a) => a.display === 'button');
+  const menu = groupActions(small ? all : all.filter((a) => a.display !== 'button'));
 
   const pageAllTicked = pageIds.length > 0 && pageIds.every((id) => selection.ids.includes(id));
   const showSelectAll = canSelectAll && !selection.allSelected && pageAllTicked && total > selection.ids.length;
@@ -142,7 +145,7 @@ export function SelectionActions({
             title="Select all records matching the search"
             onClick={selection.selectAll}
           >
-            {ACTION_ICONS.arrow} Select all {fmt.format(total)}
+            {small ? 'All' : <>{ACTION_ICONS.arrow} Select all {fmt.format(total)}</>}
           </button>
         )}
         <button type="button" className="uin-selection-clear" title="Unselect all" onClick={selection.clear}>
@@ -167,12 +170,14 @@ export function SelectionActions({
           <button
             type="button"
             className={`uin-btn${menuOpen ? ' is-open' : ''}`}
+            aria-label="Actions"
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             disabled={busy}
             onClick={() => setMenuOpen((o) => !o)}
           >
-            {ACTION_ICONS.settings} Actions
+            {ACTION_ICONS.settings}
+            {!small && ' Actions'}
           </button>
           {menuOpen && (
             <div className="uin-dropdown uin-actions-menu" role="menu">

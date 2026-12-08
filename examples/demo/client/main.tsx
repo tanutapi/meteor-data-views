@@ -5,6 +5,9 @@ import { App } from '/imports/ui/App';
 import 'ui-next-meteor/styles.css';
 import './main.css';
 
+// Theme: 'auto' follows the OS; the demo's toggle stores the choice.
+document.documentElement.setAttribute('data-uin-theme', localStorage.getItem('uin-theme') ?? 'auto');
+
 Meteor.startup(() => {
   createRoot(document.getElementById('react-target')!).render(<App />);
 });
