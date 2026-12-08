@@ -18,9 +18,9 @@ header to sort, page through 80 rows at a time). The real search and list views 
 | --- | --- | --- |
 | 1 | Repo setup: library package + Meteor demo app with seeded data | Done |
 | 2 | Data layer: search method returns page ids, publication by ids | Done (unit tested, verified in the demo app) |
-| 3 | Search view: field search, preset filters, group-by, removable facets | Next |
-| 4 | List view: columns from the model, click-to-sort, row selection, Odoo pager (`1-80 / 1,234`) | Planned |
-| - | Later: grouped rows, inline editing, form and kanban views | Ideas |
+| 3 | Search view: field search, preset filters, group-by, removable facets | Done (component checked in a browser; demo app not yet re-run in Meteor) |
+| 4 | List view: columns from the model, click-to-sort, row selection, Odoo pager (`1-80 / 1,234`), grouped rows | Next |
+| - | Later: inline editing, favorites, custom filters, form and kanban views | Ideas |
 
 ## Design decisions
 
@@ -53,7 +53,8 @@ Entry points:
 | Import | Contents |
 | --- | --- |
 | `ui-next-meteor` | Shared: `defineModel`, field helpers, domain and sort types. |
-| `ui-next-meteor/client` | React hooks and components (`useListSource`; search and list views to come). |
+| `ui-next-meteor/client` | React hooks and components: `useListSource`, `useSearch`, `<SearchView>` (list view to come). |
+| `ui-next-meteor/styles.css` | Odoo-style CSS. Theme it with the `--uin-*` CSS variables. |
 | `ui-next-meteor/server` | `defineListSource`. |
 
 ## Usage
@@ -124,6 +125,50 @@ const list = useListSource(PartnerModel, Partners, {
 
 A domain is a list of terms that are ANDed; `{ or: [...] }` ORs its terms. Operators:
 `=`, `!=`, `>`, `>=`, `<`, `<=`, `in`, `not in`, `ilike`, `set`, `not set`.
+
+### 4. Add the search view (client)
+
+![Search view with filter and group-by facets, and the Filters / Group By panel open](docs/screenshots/search-panel.png)
+
+![Search view autocomplete: typing offers "Search Name for", "Search Country for: Thailand", and so on](docs/screenshots/search-autocomplete.png)
+
+Describe the search like Odoo's `<search>` arch:
+
+```ts
+import type { SearchSpec } from 'ui-next-meteor';
+
+export const partnerSearch: SearchSpec = {
+  // Typing in the box offers "Search <field> for: ..." for each of these.
+  fields: [{ field: 'name' }, { field: 'email' }, { field: 'country' }],
+  // Filters in the same group are ORed; different groups are ANDed.
+  filters: [
+    { name: 'companies', label: 'Companies', group: 'type',
+      domain: [{ field: 'isCompany', op: '=', value: true }] },
+    { name: 'individuals', label: 'Individuals', group: 'type',
+      domain: [{ field: 'isCompany', op: '=', value: false }] },
+  ],
+  groupBy: [{ field: 'country' }, { field: 'city' }],
+};
+```
+
+Then connect it to the list source:
+
+```tsx
+import { SearchView, useListSource, useSearch } from 'ui-next-meteor/client';
+import 'ui-next-meteor/styles.css'; // once, e.g. in client/main.tsx
+
+const search = useSearch(PartnerModel, partnerSearch, { defaultFilters: ['companies'] });
+const list = useListSource(PartnerModel, Partners, { domain: search.domain });
+
+return <SearchView search={search} />;
+```
+
+Behaviour, as in Odoo: values typed for the same field are ORed into one facet
+("Name: a or b"); Backspace in an empty box removes the last facet; arrow keys and Enter
+pick an autocomplete row; text fields use `ilike`, selection fields match option labels,
+numeric fields match exact numbers. `search.groupBy` holds the chosen group-bys in order
+(the list view will use it). Everything still goes through the server checks, so filters
+can only touch `searchable` fields.
 
 ## Development
 

@@ -18,14 +18,16 @@
     "./server": {
       "types": "./dist/server.d.ts",
       "import": "./dist/server.js"
-    }
+    },
+    "./styles.css": "./styles.css"
   },
   "files": [
     "dist",
     "client.js",
     "client.d.ts",
     "server.js",
-    "server.d.ts"
+    "server.d.ts",
+    "styles.css"
   ],
   "scripts": {
     "build": "tsup",
@@ -43,5 +45,8 @@
     "tsup": "^9.0.0",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
-  }
+  },
+  "sideEffects": [
+    "*.css"
+  ]
 }

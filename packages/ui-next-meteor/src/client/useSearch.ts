@@ -1,0 +1,59 @@
+import { useCallback, useMemo, useState } from 'react';
+import type { ModelDef } from '../shared/model';
+import type { Domain } from '../shared/query';
+import {
+  addFieldValue,
+  facetsGroupBy,
+  facetsToDomain,
+  removeFacet,
+  toggleFilter,
+  toggleGroupBy,
+  type Facet,
+  type FieldFacetValue,
+  type SearchSpec,
+} from '../shared/search';
+
+export interface UseSearchOptions {
+  /** Filters active when the view opens, by name (Odoo's `search_default_*`). */
+  defaultFilters?: string[];
+  /** Group-bys active when the view opens. */
+  defaultGroupBy?: string[];
+}
+
+export interface SearchModel {
+  model: ModelDef;
+  spec: SearchSpec;
+  facets: Facet[];
+  /** Domain to pass to `useListSource`. Stable while facets don't change. */
+  domain: Domain;
+  groupBy: string[];
+  setFacets: (facets: Facet[]) => void;
+  addFieldValue: (field: string, value: FieldFacetValue) => void;
+  toggleFilter: (name: string) => void;
+  toggleGroupBy: (field: string) => void;
+  removeFacet: (index: number) => void;
+  clear: () => void;
+}
+
+/** State behind a `<SearchView>`: the active facets and the domain they produce. */
+export function useSearch(model: ModelDef, spec: SearchSpec, options: UseSearchOptions = {}): SearchModel {
+  const [facets, setFacets] = useState<Facet[]>(() => {
+    let f: Facet[] = [];
+    for (const name of options.defaultFilters ?? []) f = toggleFilter(f, spec, name);
+    for (const field of options.defaultGroupBy ?? []) f = toggleGroupBy(f, field);
+    return f;
+  });
+
+  const domain = useMemo(() => facetsToDomain(spec, facets), [spec, facets]);
+  const groupBy = useMemo(() => facetsGroupBy(facets), [facets]);
+
+  const actions = {
+    addFieldValue: useCallback((field: string, value: FieldFacetValue) => setFacets((f) => addFieldValue(f, field, value)), []),
+    toggleFilter: useCallback((name: string) => setFacets((f) => toggleFilter(f, spec, name)), [spec]),
+    toggleGroupBy: useCallback((field: string) => setFacets((f) => toggleGroupBy(f, field)), []),
+    removeFacet: useCallback((index: number) => setFacets((f) => removeFacet(f, index)), []),
+    clear: useCallback(() => setFacets([]), []),
+  };
+
+  return { model, spec, facets, domain, groupBy, setFacets, ...actions };
+}

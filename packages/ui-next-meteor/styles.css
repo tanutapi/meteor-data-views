@@ -1,0 +1,224 @@
+/* ui-next-meteor: Odoo-style look. Override the variables to theme it. */
+:root {
+  --uin-primary: #714b67;
+  --uin-primary-soft: #f3eef2;
+  --uin-accent: #017e84;
+  --uin-text: #374151;
+  --uin-muted: #6b7280;
+  --uin-border: #d8dadd;
+  --uin-bg: #ffffff;
+  --uin-hover: #f3f4f6;
+  --uin-radius: 4px;
+  --uin-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Ubuntu, 'Noto Sans', Arial, sans-serif;
+}
+
+.uin-searchview {
+  position: relative;
+  width: 100%;
+  max-width: 720px;
+  font: 14px/1.4 var(--uin-font);
+  color: var(--uin-text);
+}
+
+.uin-searchview-bar {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--uin-border);
+  border-radius: var(--uin-radius);
+  background: var(--uin-bg);
+}
+
+.uin-searchview-bar:focus-within {
+  border-color: var(--uin-primary);
+  box-shadow: 0 0 0 2px rgba(113, 75, 103, 0.15);
+}
+
+.uin-searchview-input-wrap {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  min-height: 32px;
+  cursor: text;
+}
+
+.uin-searchview-icon {
+  display: inline-flex;
+  color: var(--uin-muted);
+  margin-right: 2px;
+}
+
+.uin-searchview-input {
+  flex: 1;
+  min-width: 120px;
+  border: 0;
+  outline: 0;
+  padding: 2px 0;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+}
+
+.uin-searchview-toggle {
+  border: 0;
+  border-left: 1px solid var(--uin-border);
+  background: transparent;
+  color: var(--uin-muted);
+  padding: 0 10px;
+  cursor: pointer;
+  border-radius: 0 var(--uin-radius) var(--uin-radius) 0;
+}
+
+.uin-searchview-toggle:hover,
+.uin-searchview-toggle.is-open {
+  background: var(--uin-hover);
+  color: var(--uin-text);
+}
+
+/* Facet chips */
+.uin-facet {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  border-radius: 3px;
+  background: #e7e9ed;
+  font-size: 13px;
+  overflow: hidden;
+}
+
+.uin-facet-title {
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  padding: 1px 6px;
+  color: #fff;
+  background: var(--uin-primary);
+  font-weight: 500;
+}
+
+.uin-facet-groupBy .uin-facet-title {
+  background: var(--uin-accent);
+}
+
+.uin-facet-values {
+  padding: 1px 4px 1px 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.uin-facet-sep {
+  color: var(--uin-muted);
+  font-style: italic;
+}
+
+.uin-facet-remove {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--uin-muted);
+  padding: 4px 6px 4px 2px;
+  cursor: pointer;
+}
+
+.uin-facet-remove:hover {
+  color: var(--uin-text);
+}
+
+/* Dropdowns */
+.uin-dropdown {
+  position: absolute;
+  z-index: 1000;
+  top: calc(100% + 2px);
+  background: var(--uin-bg);
+  border: 1px solid var(--uin-border);
+  border-radius: var(--uin-radius);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+}
+
+.uin-autocomplete {
+  left: 0;
+  right: 40px;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+
+.uin-autocomplete li {
+  padding: 5px 14px;
+  cursor: pointer;
+}
+
+.uin-autocomplete li.is-active {
+  background: var(--uin-hover);
+}
+
+.uin-searchpanel {
+  right: 0;
+  display: flex;
+  min-width: 360px;
+  padding: 10px 0;
+}
+
+.uin-searchpanel-col {
+  flex: 1;
+  min-width: 170px;
+  padding: 0 6px;
+}
+
+.uin-searchpanel-col + .uin-searchpanel-col {
+  border-left: 1px solid var(--uin-border);
+}
+
+.uin-searchpanel-col h6 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.uin-searchpanel-filters h6 {
+  color: var(--uin-primary);
+}
+
+.uin-searchpanel-groupby h6 {
+  color: var(--uin-accent);
+}
+
+.uin-searchpanel-col hr {
+  margin: 4px 10px;
+  border: 0;
+  border-top: 1px solid var(--uin-border);
+}
+
+.uin-searchpanel-item {
+  display: block;
+  width: 100%;
+  position: relative;
+  padding: 4px 10px 4px 28px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 3px;
+}
+
+.uin-searchpanel-item:hover {
+  background: var(--uin-hover);
+}
+
+.uin-searchpanel-item.is-checked::before {
+  content: '\2713';
+  position: absolute;
+  left: 10px;
+  color: var(--uin-primary);
+  font-weight: 700;
+}

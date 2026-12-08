@@ -42,7 +42,7 @@ export const PartnerModel = defineModel({
       ],
     },
     { name: 'isCompany', type: 'boolean', label: 'Is a Company', searchable: true },
-    { name: 'credit', type: 'monetary', sortable: true },
+    { name: 'credit', type: 'monetary', searchable: true, sortable: true },
     { name: 'createdAt', type: 'datetime', label: 'Created on', sortable: true },
   ],
 });

@@ -3,8 +3,9 @@ import { getField, type FieldDef, type ModelDef } from './model';
 /**
  * Search domain, a JSON-safe cousin of Odoo's domain.
  * A domain is a list of terms that are ANDed together. A term is a condition,
- * or `{ or: [...] }` whose terms are ORed (used when several filters of the same
- * group are active, like in Odoo's search panel).
+ * `{ or: [...] }` whose terms are ORed (used when several filters of the same
+ * group are active, like in Odoo's search panel), or `{ and: [...] }` to nest an
+ * AND inside an OR.
  */
 export type Operator =
   | '='
@@ -25,7 +26,7 @@ export interface Condition {
   value?: unknown;
 }
 
-export type DomainTerm = Condition | { or: DomainTerm[] };
+export type DomainTerm = Condition | { or: DomainTerm[] } | { and: DomainTerm[] };
 export type Domain = DomainTerm[];
 
 export interface SortTerm {
@@ -148,6 +149,10 @@ function termToSelector(
   if (term && typeof term === 'object' && 'or' in term) {
     if (!Array.isArray(term.or) || term.or.length === 0) throw new QueryError('empty or-term');
     return { $or: term.or.map((t: DomainTerm) => termToSelector(model, t, depth + 1, budget)) };
+  }
+  if (term && typeof term === 'object' && 'and' in term) {
+    if (!Array.isArray(term.and) || term.and.length === 0) throw new QueryError('empty and-term');
+    return { $and: term.and.map((t: DomainTerm) => termToSelector(model, t, depth + 1, budget)) };
   }
   return conditionToSelector(model, term as Condition);
 }

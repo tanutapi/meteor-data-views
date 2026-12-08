@@ -1,0 +1,22 @@
+import type { SearchSpec } from 'ui-next-meteor';
+
+// The demo's search view arch, like Odoo's <search> for res.partner.
+export const partnerSearch: SearchSpec = {
+  fields: [{ field: 'name' }, { field: 'email' }, { field: 'company' }, { field: 'city' }, { field: 'country' }],
+  filters: [
+    { name: 'companies', label: 'Companies', group: 'type', domain: [{ field: 'isCompany', op: '=', value: true }] },
+    { name: 'individuals', label: 'Individuals', group: 'type', domain: [{ field: 'isCompany', op: '=', value: false }] },
+    { name: 'asia', label: 'Asia', group: 'region', domain: [{ field: 'country', op: 'in', value: ['TH', 'SG', 'JP'] }] },
+    { name: 'westerners', label: 'US & Europe', group: 'region', domain: [{ field: 'country', op: 'in', value: ['US', 'BE'] }] },
+    {
+      name: 'bigThai',
+      label: 'Thai, credit over 500',
+      group: 'credit',
+      domain: [
+        { field: 'country', op: '=', value: 'TH' },
+        { field: 'credit', op: '>', value: 500 },
+      ],
+    },
+  ],
+  groupBy: [{ field: 'country' }, { field: 'city' }, { field: 'company' }, { field: 'isCompany', label: 'Company / Individual' }],
+};

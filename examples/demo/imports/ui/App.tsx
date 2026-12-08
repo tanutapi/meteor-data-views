@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
-import { fieldLabel, useListSource, type Domain, type SortSpec } from 'ui-next-meteor/client';
+import { fieldLabel, SearchView, useListSource, useSearch, type SortSpec } from 'ui-next-meteor/client';
 import { PartnerModel, Partners } from '/imports/api/partners';
+import { partnerSearch } from '/imports/api/partnerSearch';
 
-// Step 2 test page for the data layer. The real Search and List views replace it.
+// Step 3 demo: the real SearchView on top of a temporary table.
+// The List view (step 4) replaces the table.
 export function App() {
-  const [text, setText] = useState('');
+  const search = useSearch(PartnerModel, partnerSearch);
   const [sort, setSort] = useState<SortSpec>([{ field: 'name', dir: 'asc' }]);
-  const domain: Domain = text ? [{ field: 'name', op: 'ilike', value: text }] : [];
-  const list = useListSource(PartnerModel, Partners, { domain, sort });
+  const list = useListSource(PartnerModel, Partners, { domain: search.domain, sort });
   const columns = PartnerModel.fields.filter((f) => ['name', 'email', 'city', 'country', 'credit'].includes(f.name));
 
   const toggleSort = (field: string) =>
@@ -15,19 +16,20 @@ export function App() {
 
   return (
     <main style={{ fontFamily: 'system-ui, sans-serif', padding: 24 }}>
-      <h1>{PartnerModel.label}</h1>
-      <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-        <input placeholder="Search name…" value={text} onChange={(e) => setText(e.target.value)} />
-        <button onClick={list.previous} disabled={list.offset === 0}>‹</button>
-        <span>
-          {list.total === 0 ? 0 : list.offset + 1}-{Math.min(list.offset + list.limit, list.total)} / {list.total}
-        </span>
-        <button onClick={list.next} disabled={list.offset + list.limit >= list.total}>›</button>
-        <button onClick={list.refresh}>Refresh</button>
-        {list.loading && <span>Loading…</span>}
-        {list.error && <span style={{ color: 'crimson' }}>{list.error.message}</span>}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 24, marginBottom: 12 }}>
+        <h1 style={{ margin: 0, fontSize: 20 }}>{PartnerModel.label}</h1>
+        <SearchView search={search} />
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', whiteSpace: 'nowrap' }}>
+          <span>
+            {list.total === 0 ? 0 : list.offset + 1}-{Math.min(list.offset + list.limit, list.total)} / {list.total}
+          </span>
+          <button onClick={list.previous} disabled={list.offset === 0}>‹</button>
+          <button onClick={list.next} disabled={list.offset + list.limit >= list.total}>›</button>
+        </div>
       </div>
-      <table style={{ marginTop: 12, borderCollapse: 'collapse' }}>
+      {list.error && <p style={{ color: 'crimson' }}>{list.error.message}</p>}
+      {search.groupBy.length > 0 && <p style={{ color: '#6b7280' }}>Grouping arrives with the list view (step 4).</p>}
+      <table style={{ borderCollapse: 'collapse', width: '100%' }}>
         <thead>
           <tr>
             {columns.map((c) => (
