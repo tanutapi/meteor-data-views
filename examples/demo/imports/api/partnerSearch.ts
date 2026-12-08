@@ -17,6 +17,8 @@ export const partnerSearch: SearchSpec = {
         { field: 'credit', op: '>', value: 500 },
       ],
     },
+    // Date filter: offers months, quarters and years on createdAt.
+    { name: 'created', label: 'Created on', date: 'createdAt' },
   ],
   groupBy: [{ field: 'country' }, { field: 'city' }, { field: 'company' }, { field: 'isCompany', label: 'Company / Individual' }],
 };

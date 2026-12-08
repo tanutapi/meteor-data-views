@@ -43,7 +43,7 @@ export const PartnerModel = defineModel({
     },
     { name: 'isCompany', type: 'boolean', label: 'Is a Company', searchable: true },
     { name: 'credit', type: 'monetary', searchable: true, sortable: true },
-    { name: 'createdAt', type: 'datetime', label: 'Created on', sortable: true },
+    { name: 'createdAt', type: 'datetime', label: 'Created on', searchable: true, sortable: true },
   ],
   // Actions on selected rows. The server handlers live in server/partnerActions.ts.
   actions: [

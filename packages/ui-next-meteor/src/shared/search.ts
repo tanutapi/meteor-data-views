@@ -1,5 +1,6 @@
 import { fieldLabel, getField, type ModelDef } from './model';
 import type { Domain, DomainTerm, Operator } from './query';
+import { datePeriods, datePeriodsTerm, parseDateOption } from './dateFilter';
 
 /**
  * Search view definition, following Odoo's <search> arch:
@@ -18,8 +19,14 @@ export interface SearchFieldSpec {
 export interface SearchFilterSpec {
   name: string;
   label: string;
-  domain: Domain;
-  /** Filters sharing a group are ORed. Default group: "default". */
+  /** Records the filter keeps. Not used by date filters. */
+  domain?: Domain;
+  /**
+   * Makes this a date filter on the given date/datetime field: it offers months,
+   * quarters and years (Odoo's date filter) instead of a fixed domain.
+   */
+  date?: string;
+  /** Filters sharing a group are ORed. Default group: "default" (date filters: their own). */
   group?: string;
 }
 
@@ -53,7 +60,14 @@ export interface Suggestion {
   text: string;
 }
 
-const groupOf = (f: SearchFilterSpec) => f.group ?? 'default';
+const groupOf = (f: SearchFilterSpec) => f.group ?? (f.date ? `date:${f.name}` : 'default');
+
+/** Facet entries of a date filter are stored as `<filter name>@<option id>`. */
+const DATE_SEP = '@';
+const splitEntry = (entry: string) => {
+  const i = entry.indexOf(DATE_SEP);
+  return i === -1 ? { name: entry, option: null } : { name: entry.slice(0, i), option: entry.slice(i + 1) };
+};
 
 export function searchFieldLabel(model: ModelDef, spec: SearchFieldSpec): string {
   if (spec.label) return spec.label;
@@ -125,6 +139,62 @@ export function toggleFilter(facets: Facet[], spec: SearchSpec, name: string): F
   return next;
 }
 
+/**
+ * Toggles one option (`month:12`, `quarter:2`, `year:2026`) of a date filter.
+ * Like Odoo, picking a month or quarter with no year selected adds the current
+ * year, and removing the last year clears the filter.
+ */
+export function toggleDateOption(
+  facets: Facet[],
+  spec: SearchSpec,
+  name: string,
+  optionId: string,
+  now: Date = new Date(),
+): Facet[] {
+  const filter = spec.filters?.find((f) => f.name === name);
+  const option = parseDateOption(optionId);
+  if (!filter?.date || !option) return facets;
+  const group = groupOf(filter);
+  const i = facets.findIndex((f) => f.type === 'filter' && f.group === group);
+  const current = i === -1 ? [] : (facets[i] as Extract<Facet, { type: 'filter' }>).names;
+  const mine = current.filter((e) => splitEntry(e).name === name);
+  const others = current.filter((e) => splitEntry(e).name !== name);
+  const entry = `${name}${DATE_SEP}${optionId}`;
+
+  let selected = mine.includes(entry) ? mine.filter((e) => e !== entry) : [...mine, entry];
+  const hasYear = selected.some((e) => splitEntry(e).option?.startsWith('year:'));
+  const hasPeriod = selected.some((e) => !splitEntry(e).option?.startsWith('year:'));
+  if (hasPeriod && !hasYear) {
+    if (option.kind === 'year') selected = []; // removed the last year
+    else selected.push(`${name}${DATE_SEP}year:${now.getFullYear()}`);
+  }
+
+  const names = [...others, ...selected];
+  const next = [...facets];
+  if (i === -1) {
+    if (names.length) next.push({ type: 'filter', group, names });
+  } else if (names.length === 0) next.splice(i, 1);
+  else next[i] = { ...(facets[i] as Extract<Facet, { type: 'filter' }>), names };
+  return next;
+}
+
+export function isDateOptionActive(facets: Facet[], name: string, optionId: string): boolean {
+  return isFilterActive(facets, `${name}${DATE_SEP}${optionId}`);
+}
+
+/** Option ids selected for one date filter. */
+export function selectedDateOptions(facets: Facet[], name: string): string[] {
+  const out: string[] = [];
+  for (const f of facets) {
+    if (f.type !== 'filter') continue;
+    for (const e of f.names) {
+      const { name: n, option } = splitEntry(e);
+      if (n === name && option) out.push(option);
+    }
+  }
+  return out;
+}
+
 export function toggleGroupBy(facets: Facet[], field: string): Facet[] {
   const i = facets.findIndex((f) => f.type === 'groupBy');
   if (i === -1) return [...facets, { type: 'groupBy', fields: [field] }];
@@ -160,11 +230,23 @@ export function facetsToDomain(spec: SearchSpec, facets: Facet[]): Domain {
       if (term) domain.push(term);
     } else if (facet.type === 'filter') {
       const terms: DomainTerm[] = [];
-      for (const name of facet.names) {
+      const dateOptions = new Map<string, string[]>();
+      for (const entry of facet.names) {
+        const { name, option } = splitEntry(entry);
         const filter = spec.filters?.find((f) => f.name === name);
-        if (!filter || filter.domain.length === 0) continue;
+        if (!filter) continue;
+        if (filter.date) {
+          if (option) dateOptions.set(name, [...(dateOptions.get(name) ?? []), option]);
+          continue;
+        }
+        if (!filter.domain?.length) continue;
         // A filter's own domain is a list of ANDed terms.
         terms.push(filter.domain.length === 1 ? filter.domain[0] : { and: filter.domain });
+      }
+      for (const [name, options] of dateOptions) {
+        const filter = spec.filters!.find((f) => f.name === name)!;
+        const term = datePeriodsTerm(filter.date!, datePeriods(options));
+        if (term) terms.push(term);
       }
       const term = orOf(terms);
       if (term) domain.push(term);
@@ -185,10 +267,21 @@ export function describeFacet(model: ModelDef, spec: SearchSpec, facet: Facet): 
     return { title: searchFieldLabel(model, sf), values: facet.values.map((v) => v.label) };
   }
   if (facet.type === 'filter') {
-    return {
-      title: 'Filter',
-      values: facet.names.map((n) => spec.filters?.find((f) => f.name === n)?.label ?? n),
-    };
+    const values: string[] = [];
+    const seenDate = new Set<string>();
+    for (const entry of facet.names) {
+      const { name, option } = splitEntry(entry);
+      const filter = spec.filters?.find((f) => f.name === name);
+      if (filter?.date && option) {
+        if (seenDate.has(name)) continue;
+        seenDate.add(name);
+        const periods = datePeriods(selectedDateOptions([facet], name));
+        values.push(`${filter.label}: ${periods.map((p) => p.label).join(' or ')}`);
+      } else {
+        values.push(filter?.label ?? name);
+      }
+    }
+    return { title: 'Filter', values };
   }
   return {
     title: 'Group By',

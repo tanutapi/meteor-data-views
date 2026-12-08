@@ -6,6 +6,7 @@ import {
   facetsGroupBy,
   facetsToDomain,
   removeFacet,
+  toggleDateOption,
   toggleFilter,
   toggleGroupBy,
   type Facet,
@@ -31,6 +32,8 @@ export interface SearchModel {
   addFieldValue: (field: string, value: FieldFacetValue) => void;
   toggleFilter: (name: string) => void;
   toggleGroupBy: (field: string) => void;
+  /** Toggles a month/quarter/year option (`month:12`, `quarter:2`, `year:2026`) of a date filter. */
+  toggleDateOption: (name: string, optionId: string) => void;
   removeFacet: (index: number) => void;
   clear: () => void;
 }
@@ -51,6 +54,10 @@ export function useSearch(model: ModelDef, spec: SearchSpec, options: UseSearchO
     addFieldValue: useCallback((field: string, value: FieldFacetValue) => setFacets((f) => addFieldValue(f, field, value)), []),
     toggleFilter: useCallback((name: string) => setFacets((f) => toggleFilter(f, spec, name)), [spec]),
     toggleGroupBy: useCallback((field: string) => setFacets((f) => toggleGroupBy(f, field)), []),
+    toggleDateOption: useCallback(
+      (name: string, optionId: string) => setFacets((f) => toggleDateOption(f, spec, name, optionId, new Date())),
+      [spec],
+    ),
     removeFacet: useCallback((index: number) => setFacets((f) => removeFacet(f, index)), []),
     clear: useCallback(() => setFacets([]), []),
   };

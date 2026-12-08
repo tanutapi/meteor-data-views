@@ -295,6 +295,36 @@
   font-weight: 700;
 }
 
+/* Date filters: the item expands into month / quarter / year options. */
+.uin-searchpanel-date {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.uin-searchpanel-caret {
+  display: inline-flex;
+  color: var(--uin-muted);
+  transform: rotate(-90deg);
+  transition: transform 0.12s;
+}
+
+.uin-searchpanel-date.is-open .uin-searchpanel-caret {
+  transform: none;
+}
+
+.uin-searchpanel-options .uin-searchpanel-option {
+  padding-left: 44px;
+}
+
+.uin-searchpanel-options .uin-searchpanel-option.is-checked::before {
+  left: 26px;
+}
+
+.uin-searchpanel-options hr {
+  margin-left: 44px;
+}
+
 /* Buttons */
 .uin-btn {
   display: inline-flex;

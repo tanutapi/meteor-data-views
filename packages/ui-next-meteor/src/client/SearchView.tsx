@@ -1,6 +1,15 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { getField, fieldLabel } from '../shared/model';
-import { describeFacet, isFilterActive, isGroupByActive, suggestionsFor, type SearchFilterSpec } from '../shared/search';
+import { dateFilterOptions } from '../shared/dateFilter';
+import {
+  describeFacet,
+  isDateOptionActive,
+  isFilterActive,
+  isGroupByActive,
+  selectedDateOptions,
+  suggestionsFor,
+  type SearchFilterSpec,
+} from '../shared/search';
 import type { SearchModel } from './useSearch';
 
 export interface SearchViewProps {
@@ -62,12 +71,14 @@ export function SearchView({ search, placeholder = 'Search...', className }: Sea
   const [highlight, setHighlight] = useState(0);
   const [panelOpen, setPanelOpen] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [openDate, setOpenDate] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
 
   const suggestions = useMemo(() => suggestionsFor(model, spec, text), [model, spec, text]);
   const groups = useMemo(() => filterGroups(spec.filters), [spec.filters]);
+  const dateOptions = useMemo(() => (panelOpen ? dateFilterOptions(new Date()) : []), [panelOpen]);
 
   useEffect(() => setHighlight(0), [text]);
 
@@ -203,16 +214,50 @@ export function SearchView({ search, placeholder = 'Search...', className }: Sea
               {groups.map((group, gi) => (
                 <React.Fragment key={gi}>
                   {gi > 0 && <hr />}
-                  {group.map((f) => (
-                    <button
-                      type="button"
-                      key={f.name}
-                      className={`uin-searchpanel-item${isFilterActive(facets, f.name) ? ' is-checked' : ''}`}
-                      onClick={() => search.toggleFilter(f.name)}
-                    >
-                      {f.label}
-                    </button>
-                  ))}
+                  {group.map((f) =>
+                    f.date ? (
+                      <React.Fragment key={f.name}>
+                        <button
+                          type="button"
+                          className={`uin-searchpanel-item uin-searchpanel-date${
+                            selectedDateOptions(facets, f.name).length ? ' is-checked' : ''
+                          }${openDate === f.name ? ' is-open' : ''}`}
+                          aria-expanded={openDate === f.name}
+                          onClick={() => setOpenDate((o) => (o === f.name ? null : f.name))}
+                        >
+                          {f.label}
+                          <span className="uin-searchpanel-caret">{Icon.caret}</span>
+                        </button>
+                        {openDate === f.name && (
+                          <div className="uin-searchpanel-options" role="group" aria-label={f.label}>
+                            {dateOptions.map((o, i) => (
+                              <React.Fragment key={o.id}>
+                                {i > 0 && dateOptions[i - 1].kind !== o.kind && <hr />}
+                                <button
+                                  type="button"
+                                  className={`uin-searchpanel-item uin-searchpanel-option${
+                                    isDateOptionActive(facets, f.name, o.id) ? ' is-checked' : ''
+                                  }`}
+                                  onClick={() => search.toggleDateOption(f.name, o.id)}
+                                >
+                                  {o.label}
+                                </button>
+                              </React.Fragment>
+                            ))}
+                          </div>
+                        )}
+                      </React.Fragment>
+                    ) : (
+                      <button
+                        type="button"
+                        key={f.name}
+                        className={`uin-searchpanel-item${isFilterActive(facets, f.name) ? ' is-checked' : ''}`}
+                        onClick={() => search.toggleFilter(f.name)}
+                      >
+                        {f.label}
+                      </button>
+                    ),
+                  )}
                 </React.Fragment>
               ))}
             </div>
