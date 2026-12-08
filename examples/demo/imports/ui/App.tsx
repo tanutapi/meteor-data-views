@@ -20,7 +20,7 @@ export function App() {
   const [sort, setSort] = useState<SortSpec>([{ field: 'name', dir: 'asc' }]);
   const [limit, setLimit] = useState(80);
   const [refreshKey, setRefreshKey] = useState(0);
-  const selection = useListSelection();
+  const selection = useListSelection([search.domain, search.groupBy]); // cleared when the search changes
   const grouped = search.groupBy.length > 0;
 
   const list = useListSource(PartnerModel, Partners, {

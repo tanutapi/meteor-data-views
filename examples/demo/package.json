@@ -4,7 +4,7 @@
   "scripts": {
     "start": "meteor run",
     "build:lib": "npm --prefix ../../packages/ui-next-meteor run build",
-    "sync:lib": "npm --prefix ../../packages/ui-next-meteor run build && npm install --force ../../packages/ui-next-meteor"
+    "sync:lib": "npm --prefix ../../packages/ui-next-meteor run build && rm -rf node_modules/ui-next-meteor && npm install --no-save ../../packages/ui-next-meteor"
   },
   "dependencies": {
     "@babel/runtime": "^7.28.0",

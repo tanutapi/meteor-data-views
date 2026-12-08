@@ -13,12 +13,14 @@ const csvCell = (v: unknown) => {
 // limited to records the user may read (the list source's scope).
 export const partnerActions: Record<string, ActionHandler<Partner>> = {
   setCompany: {
+    maxRecords: 10000, // the demo offers "Select all 5,000"
     async run({ ids }) {
       const n = await Partners.updateAsync({ _id: { $in: ids } }, { $set: { isCompany: true } }, { multi: true });
       return { message: `${plural(n, 'contact')} set as company` };
     },
   },
   setIndividual: {
+    maxRecords: 10000, // the demo offers "Select all 5,000"
     async run({ ids }) {
       const n = await Partners.updateAsync({ _id: { $in: ids } }, { $set: { isCompany: false } }, { multi: true });
       return { message: `${plural(n, 'contact')} set as individual` };
