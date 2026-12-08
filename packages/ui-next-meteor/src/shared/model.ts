@@ -38,6 +38,17 @@ export interface FieldDef {
    * (Odoo's `aggregator`). Computed on the server over the whole search.
    */
   aggregate?: Aggregator;
+  /**
+   * Whether the form view may change this field. The server's write and create
+   * methods reject every other key, so read-only and secret fields can't be set.
+   */
+  editable?: boolean;
+  /** The form refuses to save while this field is empty (checked on the server too). */
+  required?: boolean;
+  /** Value for new records: a constant, or a function called when the form opens. */
+  default?: unknown | (() => unknown);
+  /** Longest text the server accepts. Default 1,000 for `char`, 100,000 for `text`. */
+  maxLength?: number;
 }
 
 export interface ModelDef {
@@ -71,6 +82,9 @@ export function defineModel(model: ModelDef): ModelDef {
         throw new Error(`ui-next: field "${field.name}" must be numeric to aggregate`);
       }
     }
+    if (field.name === '_id' && field.editable) {
+      throw new Error(`ui-next: _id can't be editable in model ${model.name}`);
+    }
   }
   validateActionDefs(model.name, model.actions);
   return model;
@@ -94,4 +108,8 @@ export function searchableFields(model: ModelDef): FieldDef[] {
 
 export function sortableFields(model: ModelDef): FieldDef[] {
   return model.fields.filter((f) => f.sortable);
+}
+
+export function editableFields(model: ModelDef): FieldDef[] {
+  return model.fields.filter((f) => f.editable);
 }

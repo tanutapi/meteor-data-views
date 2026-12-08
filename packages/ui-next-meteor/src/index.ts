@@ -7,4 +7,5 @@ export * from './shared/favorites';
 export * from './shared/aggregates';
 export * from './shared/format';
 export * from './shared/actions';
+export * from './shared/record';
 export * from './shared/dateFilter';

@@ -17,6 +17,17 @@ import {
 } from '../shared/query';
 import { groupPipeline, type GroupPage, type GroupParams } from '../shared/groups';
 import { aggregateAccumulators, aggregateFields, readAggregates } from '../shared/aggregates';
+import {
+  createMethodName,
+  missingRequired,
+  RecordError,
+  sanitizeValues,
+  writeMethodName,
+  defaultValues,
+  type CreateParams,
+  type RecordValues,
+  type WriteParams,
+} from '../shared/record';
 import { checkActionHandlers, isActionTarget, type ActionResult, type ActionTarget } from '../shared/actions';
 
 type Selector = Record<string, unknown>;
@@ -37,6 +48,33 @@ export interface ListSourceOptions<T extends { _id: string }> {
    * selected ids after they are checked against `scope`.
    */
   actions?: Record<string, ActionHandler<T>>;
+  /**
+   * Turns on method `ui-next.<model>.write` for the form view. Only fields marked
+   * `editable` can be written, and only on records inside `scope`.
+   */
+  write?: WriteOptions<T>;
+  /** Turns on method `ui-next.<model>.create` for the form view's New button. */
+  create?: CreateOptions;
+}
+
+export interface WriteOptions<T extends { _id: string }> {
+  /** Extra permission check on the record (only declared fields are loaded). Default: allowed. */
+  allowed?: (userId: string | null, doc: T) => boolean | Promise<boolean>;
+  /**
+   * Business rules after the type checks, e.g. a unique email. Throw a
+   * Meteor.Error to refuse; its reason is shown to the user.
+   */
+  validate?: (values: RecordValues, doc: T, userId: string | null) => void | Promise<void>;
+}
+
+export interface CreateOptions {
+  allowed?: (userId: string | null) => boolean | Promise<boolean>;
+  /**
+   * Server-side fields of the new record, such as `ownerId` or `createdAt`. They
+   * win over client values. The new record must match `scope`, or it is refused.
+   */
+  defaults?: (userId: string | null) => RecordValues | Promise<RecordValues>;
+  validate?: (values: RecordValues, userId: string | null) => void | Promise<void>;
 }
 
 export interface ActionContext<T extends { _id: string }> {
@@ -65,7 +103,7 @@ const defaultScope = (userId: string | null) => (userId ? {} : null);
  * Both re-apply `scope`, so a client can't read records it couldn't find.
  */
 export function defineListSource<T extends { _id: string }>(options: ListSourceOptions<T>) {
-  const { model, collection, scope = defaultScope, maxLimit = 200, actions = {} } = options;
+  const { model, collection, scope = defaultScope, maxLimit = 200, actions = {}, write, create } = options;
   checkActionHandlers(model.name, model.actions, actions);
   const projection = modelProjection(model);
   const hasAggregates = aggregateFields(model).length > 0;
@@ -183,6 +221,82 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
         }
         const result = await handler.run({ ids: docs.map((d) => d._id), userId: this.userId, collection, model });
         return result ?? {};
+      },
+    });
+  }
+
+  const toMeteorError = (e: unknown): never => {
+    if (e instanceof RecordError) {
+      throw new Meteor.Error('ui-next.invalid', e.message, JSON.stringify({ fields: e.errors.map((x) => x.field) }));
+    }
+    throw e;
+  };
+
+  if (write) {
+    Meteor.methods({
+      async [writeMethodName(model)](this: Meteor.MethodThisType, params: WriteParams): Promise<void> {
+        check(params, { id: String, values: Object });
+        const scopeSelector = await scope(this.userId);
+        if (!scopeSelector) throw new Meteor.Error('ui-next.forbidden', 'Access denied');
+        const doc = (await collection.findOneAsync(
+          withScope(scopeSelector, { _id: params.id }) as Mongo.Selector<T>,
+          { fields: projection } as any,
+        )) as T | undefined;
+        if (!doc) throw new Meteor.Error('ui-next.not-found', 'This record does not exist or you cannot read it');
+        if (write.allowed && !(await write.allowed(this.userId, doc))) {
+          throw new Meteor.Error('ui-next.forbidden', 'You are not allowed to change this record');
+        }
+        let values: RecordValues;
+        try {
+          values = sanitizeValues(model, params.values);
+          const missing = missingRequired(model, values, Object.keys(values));
+          if (missing.length) throw new RecordError(missing);
+        } catch (e) {
+          return toMeteorError(e);
+        }
+        if (Object.keys(values).length === 0) return;
+        await write.validate?.(values, doc, this.userId);
+        await collection.updateAsync({ _id: params.id } as Mongo.Selector<T>, { $set: values } as any);
+      },
+    });
+  }
+
+  if (create) {
+    Meteor.methods({
+      async [createMethodName(model)](this: Meteor.MethodThisType, params: CreateParams): Promise<string> {
+        check(params, { values: Object });
+        const scopeSelector = await scope(this.userId);
+        if (!scopeSelector) throw new Meteor.Error('ui-next.forbidden', 'Access denied');
+        if (create.allowed && !(await create.allowed(this.userId))) {
+          throw new Meteor.Error('ui-next.forbidden', 'You are not allowed to create records');
+        }
+        let values: RecordValues;
+        try {
+          // Model defaults fill fields the client left out, then the client's values.
+          const withDefaults = { ...defaultValues(model), ...(params.values as RecordValues) };
+          for (const k of Object.keys(withDefaults)) {
+            if (!(k in (params.values as RecordValues)) && !model.fields.find((f) => f.name === k)?.editable) {
+              delete withDefaults[k];
+            }
+          }
+          values = sanitizeValues(model, withDefaults);
+          const missing = missingRequired(model, values).filter((m) => model.fields.find((f) => f.name === m.field)?.editable);
+          if (missing.length) throw new RecordError(missing);
+        } catch (e) {
+          return toMeteorError(e);
+        }
+        await create.validate?.(values, this.userId);
+        const serverValues = (await create.defaults?.(this.userId)) ?? {};
+        const id = await collection.insertAsync({ ...values, ...serverValues } as any);
+        const visible = await collection.findOneAsync(
+          withScope(scopeSelector, { _id: id }) as Mongo.Selector<T>,
+          { fields: { _id: 1 } } as any,
+        );
+        if (!visible) {
+          await collection.removeAsync({ _id: id } as Mongo.Selector<T>);
+          throw new Meteor.Error('ui-next.forbidden', 'The new record would be outside what you can read');
+        }
+        return id;
       },
     });
   }

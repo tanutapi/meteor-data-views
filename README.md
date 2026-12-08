@@ -23,7 +23,8 @@ contacts in MongoDB._
 | 5 | Actions on selected rows (Odoo 20 selection bar, ⚙ Actions menu, confirm dialog, Select all) | Done (verified in the Meteor demo app) |
 | 6 | Phone layout and dark mode | Done (verified in the Meteor demo app; section 7 screenshots are from sample data) |
 | 7 | Search and list polish: date filters, group sums and footer totals, optional columns, favorites (saved per user), custom filters | Done (verified in the Meteor demo app) |
-| - | Later: form view (then editing), kanban view | Ideas |
+| 8 | Form view: open, edit, create, record pager, statusbar, notebook; server write / create checks; URL routes | Done (verified in the Meteor demo app) |
+| - | Later: relational fields, inline list editing, kanban view | Ideas |
 
 ## Design decisions
 
@@ -56,7 +57,7 @@ Entry points:
 | Import | Contents |
 | --- | --- |
 | `ui-next-meteor` | Shared: `defineModel`, field helpers, domain and sort types. |
-| `ui-next-meteor/client` | React hooks and components: `useListSource`, `useListGroups`, `useSearch`, `<SearchView>`, `<ListView>`, `<Pager>`, `<ControlPanel>`. |
+| `ui-next-meteor/client` | React hooks and components: `useListSource`, `useListGroups`, `useSearch`, `<SearchView>`, `<ListView>`, `<Pager>`, `<ControlPanel>`, `<FormView>` and its layout parts, `useFormRecord`. |
 | `ui-next-meteor/styles.css` | Odoo-style CSS with light and dark themes. Theme it with the `--uin-*` CSS variables. |
 | `ui-next-meteor/server` | `defineListSource`, `defineSearchFavorites`. |
 
@@ -437,6 +438,136 @@ of rules (field, operator, value) with "Match all / any of the following rules".
 `searchable` fields are offered, operators depend on the field type, and the result is a
 facet such as `Name contains "som" or Credit > 500.00`. Turn it off with
 `<SearchView customFilters={false} />`.
+
+### 9. Form view (open, edit and create records)
+
+![Contact form: breadcrumb, save and discard icons, record pager, statusbar, two-column groups and notebook tabs](docs/screenshots/form-dirty.png)
+
+![Leaving a record with unsaved changes asks first](docs/screenshots/form-discard.png)
+
+<img src="docs/screenshots/form-new-invalid.png" alt="New contact with an empty required name and a bad number marked red" width="640"> <img src="docs/screenshots/form-phone-dark.png" alt="Phone, dark mode: one column, statusbar as a dropdown" width="180">
+
+_Screenshots from the Meteor demo app with seeded data._
+
+Modelled on Odoo 20's form view: the record is always editable (fields look like text
+until hovered), the save (cloud) and discard (×) icons appear next to the breadcrumb once
+something changes, and the pager moves through the records of the list page you came from
+("3 / 80"). **There is no auto-save:** leaving a record with unsaved changes (breadcrumb,
+pager, New, or the browser's back button) asks "Discard changes?" first. Hotkeys: Alt+S save,
+Alt+J discard, Alt+C new, Alt+N / Alt+P next / previous.
+
+**1. Mark fields editable on the model.** Fields are read-only unless opted in:
+
+```ts
+{ name: 'name', type: 'char', searchable: true, editable: true, required: true },
+{ name: 'stage', type: 'selection', editable: true, default: 'new', selection: [/* ... */] },
+{ name: 'notes', type: 'text', editable: true },
+{ name: 'createdAt', type: 'datetime' }, // shown read-only
+```
+
+Options: `editable`, `required`, `default` (value or function) and `maxLength` (default
+1,000 for `char`, 100,000 for `text`).
+
+**2. Turn on writing on the server.** Add `write` and / or `create` to the list source:
+
+```ts
+defineListSource({
+  model: PartnerModel,
+  collection: Partners,
+  scope: (userId) => (userId ? { ownerId: userId } : null),
+  write: {
+    allowed: (userId, doc) => doc.ownerId === userId,       // optional
+    validate: (values, doc, userId) => { /* throw Meteor.Error to refuse */ },
+  },
+  create: {
+    allowed: (userId) => !!userId,                            // optional
+    defaults: (userId) => ({ ownerId: userId, createdAt: new Date() }), // server-only fields
+  },
+});
+```
+
+This registers methods `ui-next.<model>.write` (`{ id, values }`, changed fields only) and
+`ui-next.<model>.create` (`{ values }`, returns the new id). The server:
+
+- only touches records inside `scope`, then runs `allowed`;
+- rejects any key that isn't an `editable` field of the model, so secret fields
+  (not on the model) and read-only ones (`createdAt`, `ownerId`) can't be set;
+- type-checks every value (selection values must be in the list, integers whole, numbers
+  finite, text within `maxLength`, dates real dates) and checks `required` fields;
+- refuses a new record that would fall outside `scope`, so set scope fields in `defaults`
+  (they win over client values). Don't make scope fields `editable`.
+
+A `validate` error whose `details` is `JSON.stringify({ fields: ['email'] })` marks those
+fields red. Reading uses the existing publication, so only declared fields reach the browser.
+
+**3. Lay out the form (client)**, like an Odoo form arch:
+
+```tsx
+import { Field, FormView, Group, Header, HeaderButton, Notebook, Page, Sheet, StatusBar, Title } from 'ui-next-meteor/client';
+
+<FormView
+  model={PartnerModel}
+  collection={Partners}
+  recordId={id}                         // null for a new record
+  onBack={() => navigate('/contacts')}
+  pager={{ ids: pageIds, onChange: (next) => navigate(`/contacts/${next}`) }}
+  onNew={() => navigate('/contacts/new')}
+  onCreated={(newId) => navigate(`/contacts/${newId}`, { replace: true })}
+  onDirtyChange={(dirty) => { dirtyRef.current = dirty; }}
+>
+  <Header>
+    <HeaderButton action="setCompany" primary invisible={(r) => !!r.isCompany} />
+    <StatusBar field="stage" clickable />
+  </Header>
+  <Sheet>
+    <Title field="name" placeholder="e.g. Brandon Freeman" />
+    <Group>
+      <Group><Field name="company" /><Field name="country" /></Group>
+      <Group><Field name="email" widget="email" /><Field name="phone" widget="phone" /></Group>
+    </Group>
+    <Notebook>
+      <Page title="Sales"><Group><Group title="Sales"><Field name="credit" /></Group></Group></Page>
+      <Page title="Notes"><Field name="notes" /></Page>
+    </Notebook>
+  </Sheet>
+</FormView>
+```
+
+- `<Group>` of `<Group>`s makes columns (one column on phones); a `<Group>` of fields shows
+  label / value rows; `title` adds a separator heading.
+- `<Field>` picks an input from the type: text, textarea, formatted numbers, checkbox, date /
+  datetime, dropdown (or `widget="radio"`); `email`, `phone` and `url` widgets add a link.
+  `invisible`, `readonly` and `required` take a boolean or a function of the current values.
+- `<StatusBar>` shows a selection field as Odoo's chevrons (a dropdown on phones); with
+  `clickable` a click changes the value like any edit (save to keep it). `visible` limits
+  the stages shown.
+- `<HeaderButton action="...">` runs a model action on the saved record. It is disabled
+  while there are unsaved changes, so it never runs on stale data. The ⚙ menu next to the
+  breadcrumb lists the model's menu actions (Duplicate, Delete...); after Delete the form
+  calls `onDeleted` (default `onBack`).
+- `useFormRecord(model, collection, id)` is the state hook underneath, for custom layouts.
+
+**Routing.** `FormView` doesn't depend on a router: it calls your callbacks. With
+react-router, block the browser's back button while there are unsaved changes and reuse
+the same dialog. The form reports `onDirtyChange(false)` synchronously before its own
+confirmed navigations, so they aren't blocked twice:
+
+```tsx
+const dirty = useRef(false);
+const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+  dirty.current && currentLocation.pathname !== nextLocation.pathname);
+// ...
+{blocker.state === 'blocked' && (
+  <DiscardChangesDialog onConfirm={() => blocker.proceed()} onCancel={() => blocker.reset()} />
+)}
+```
+
+Closing or reloading the tab with unsaved changes triggers the browser's own warning
+(`guardUnload`, on by default). The demo (`examples/demo/imports/ui/Routes.tsx`) uses
+`/contacts`, `/contacts/new` and `/contacts/:id`, and keeps the list mounted under the
+form so going back keeps its search, page and scroll. Note for Meteor: react-router 7's
+ES module build reads `import.meta`, which Meteor's bundler doesn't support, so the demo
+imports its CommonJS build (`imports/ui/router.ts`).
 
 ## Development
 

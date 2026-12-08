@@ -8,6 +8,7 @@ export * from '../shared/favorites';
 export * from '../shared/aggregates';
 export * from '../shared/format';
 export * from '../shared/actions';
+export * from '../shared/record';
 export { useListSource, type UseListSourceOptions, type ListSourceState } from './useListSource';
 export { useListGroups, type ListGroupsState } from './useListGroups';
 export { useSearch, type SearchModel, type UseSearchOptions } from './useSearch';
@@ -29,3 +30,29 @@ export {
 export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
 export { ACTION_ICONS } from './icons';
 export { useIsSmall, SMALL_SCREEN_QUERY } from './useIsSmall';
+export { useFormRecord, type FormRecord } from './useFormRecord';
+export {
+  FormView,
+  Header,
+  HeaderButton,
+  StatusBar,
+  Sheet,
+  Title,
+  Group,
+  Field,
+  Notebook,
+  Page,
+  DiscardChangesDialog,
+  useLeaveGuard,
+  type FormViewProps,
+  type FormCondition,
+  type RecordPagerProps,
+  type HeaderButtonProps,
+  type StatusBarProps,
+  type TitleProps,
+  type GroupProps,
+  type FieldProps,
+  type PageProps,
+  type DiscardChangesDialogProps,
+} from './FormView';
+export { FieldWidget, parseNumberInput, toDateInput, toDateTimeInput, type FieldWidgetName, type FieldWidgetProps } from './FieldWidgets';

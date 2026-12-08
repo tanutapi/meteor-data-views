@@ -1,7 +1,7 @@
 {
   "name": "ui-next-meteor",
-  "version": "0.4.0",
-  "description": "Odoo-style data components (search, list) for Meteor + React",
+  "version": "0.5.0",
+  "description": "Odoo-style data components (search, list, form) for Meteor + React",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
