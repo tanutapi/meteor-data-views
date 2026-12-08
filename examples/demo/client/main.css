@@ -7,3 +7,16 @@ body {
   color: var(--uin-primary);
   font-weight: 500;
 }
+
+/* Full-height layout: the control panel stays on top and the list scrolls below it,
+   so the list's header row and pinned Name column stay visible. */
+.demo-app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.demo-list {
+  flex: 1;
+  min-height: 0;
+}

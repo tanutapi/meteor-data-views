@@ -50,7 +50,8 @@ export function App() {
         model={PartnerModel}
         collection={Partners}
         list={list}
-        columns={['name', 'email', 'phone', 'company', 'city', 'country', 'isCompany', 'credit', 'createdAt']}
+        columns={[{ field: 'name', sticky: true }, 'email', 'phone', 'company', 'city', 'country', 'isCompany', 'credit', 'createdAt']}
+        className="demo-list"
         domain={search.domain}
         groupBy={search.groupBy}
         sort={sort}

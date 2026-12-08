@@ -201,7 +201,7 @@ return (
       model={PartnerModel}
       collection={Partners}
       list={list}
-      columns={['name', 'email', 'country', 'isCompany', 'credit', 'createdAt']}
+      columns={[{ field: 'name', sticky: true }, 'email', 'country', 'isCompany', 'credit', 'createdAt']}
       domain={search.domain}
       groupBy={search.groupBy}
       sort={sort}
@@ -215,6 +215,12 @@ return (
 - **Columns** format values by field type: numbers right-aligned with 2 decimals for
   `float` / `monetary`, selection labels, read-only checkboxes for booleans, local dates.
 - **Sorting:** click a header of a `sortable` field to sort; click again to flip.
+- **Sticky header and pinned columns:** the list scrolls inside its own area, so the
+  header row stays visible. Give it a height with `maxHeight` (e.g. `maxHeight="70vh"`) or
+  a flex layout (the demo uses `display: flex; height: 100vh` with the list on `flex: 1;
+  min-height: 0`). Mark leading columns `{ field: 'name', sticky: true }` to pin them on
+  the left when scrolling sideways; the row checkbox is pinned with them, and group labels
+  stay in view too.
 - **Selection:** row checkboxes plus a select-all for the current page. Pass `selection`
   to control it, or just listen with `onSelectionChange`.
 - **Pager:** "1-80 / 5,000" with wrap-around previous / next. Click the range to type one,

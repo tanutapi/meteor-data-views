@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Mongo } from 'meteor/mongo';
 import { fieldLabel, getField, type FieldDef, type ModelDef } from '../shared/model';
 import type { Domain, SortSpec } from '../shared/query';
@@ -12,6 +12,11 @@ export interface ListColumn {
   field: string;
   label?: string;
   width?: number | string;
+  /**
+   * Pin the column to the left while scrolling sideways. Only a leading run of
+   * sticky columns is pinned (the row checkbox is pinned with them).
+   */
+  sticky?: boolean;
 }
 
 export interface ListViewProps<T extends { _id: string }> {
@@ -33,6 +38,11 @@ export interface ListViewProps<T extends { _id: string }> {
   /** Selected record ids. Leave out to let the list manage selection itself. */
   selection?: string[];
   onSelectionChange?: (ids: string[]) => void;
+  /**
+   * Height limit of the scroll area. The header row stays visible while the rows
+   * scroll inside it. You can also size the list with CSS (e.g. a flex layout).
+   */
+  maxHeight?: number | string;
   className?: string;
 }
 
@@ -41,6 +51,7 @@ interface ResolvedColumn {
   label: string;
   width?: number | string;
   numeric: boolean;
+  sticky: boolean;
 }
 
 interface Ctx {
@@ -53,6 +64,19 @@ interface Ctx {
   selected: Set<string>;
   toggleRow: (id: string) => void;
   onRowClick?: (row: any) => void;
+  /** Left offsets in px: [checkbox, ...sticky columns]. Empty when nothing is pinned. */
+  stickyLeft: number[];
+}
+
+/** Class and style for a pinned cell; index -1 is the checkbox column. */
+function stickyProps(stickyLeft: number[], index: number, extraClass = '') {
+  const left = stickyLeft[index + 1];
+  if (left === undefined) return { className: extraClass || undefined };
+  const last = index + 2 === stickyLeft.length;
+  return {
+    className: `${extraClass} is-sticky${last ? ' is-sticky-last' : ''}`.trim(),
+    style: { left },
+  };
 }
 
 const ListCtx = createContext<Ctx | null>(null);
@@ -70,6 +94,7 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
     onSortChange,
     groupLimit = 80,
     onRowClick,
+    maxHeight,
     className,
   } = props;
 
@@ -79,10 +104,50 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
         const spec = typeof c === 'string' ? { field: c } : c;
         const field = getField(model, spec.field);
         if (!field) return [];
-        return [{ field, label: spec.label ?? fieldLabel(field), width: spec.width, numeric: isNumericField(field) }];
+        return [
+          {
+            field,
+            label: spec.label ?? fieldLabel(field),
+            width: spec.width,
+            numeric: isNumericField(field),
+            sticky: !!spec.sticky,
+          },
+        ];
       }),
     [model, props.columns],
   );
+
+  // Pin only the leading run of sticky columns, plus the checkbox column.
+  const stickyCount = useMemo(() => {
+    const i = columns.findIndex((c) => !c.sticky);
+    return i === -1 ? columns.length : i;
+  }, [columns]);
+
+  // Measure header cells so each pinned column knows its left offset.
+  const headRowRef = useRef<HTMLTableRowElement>(null);
+  const [stickyLeft, setStickyLeft] = useState<number[]>([]);
+  useLayoutEffect(() => {
+    const row = headRowRef.current;
+    if (!row || stickyCount === 0) {
+      setStickyLeft((prev) => (prev.length ? [] : prev));
+      return;
+    }
+    const measure = () => {
+      const cells = Array.from(row.cells).slice(0, stickyCount + 1);
+      const next: number[] = [];
+      let left = 0;
+      for (const cell of cells) {
+        next.push(left);
+        left += cell.getBoundingClientRect().width;
+      }
+      setStickyLeft((prev) => (prev.length === next.length && prev.every((v, i) => v === next[i]) ? prev : next));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    Array.from(row.cells).slice(0, stickyCount + 1).forEach((c) => ro.observe(c));
+    return () => ro.disconnect();
+  }, [stickyCount, columns]);
 
   const [ownSelection, setOwnSelection] = useState<string[]>([]);
   const selectionIds = props.selection ?? ownSelection;
@@ -117,15 +182,18 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
     onSortChange([{ field: col.field.name, dir }]);
   };
 
-  const ctx: Ctx = { model, collection, columns, sort, groupBy, groupLimit, selected, toggleRow, onRowClick };
+  const ctx: Ctx = { model, collection, columns, sort, groupBy, groupLimit, selected, toggleRow, onRowClick, stickyLeft };
 
   return (
     <ListCtx.Provider value={ctx}>
-      <div className={`uin-list${list.loading && !grouped ? ' is-loading' : ''}${className ? ` ${className}` : ''}`}>
+      <div
+        className={`uin-list${list.loading && !grouped ? ' is-loading' : ''}${className ? ` ${className}` : ''}`}
+        style={maxHeight !== undefined ? { maxHeight } : undefined}
+      >
         <table className="uin-list-table">
           <thead>
-            <tr>
-              <th className="uin-list-select">
+            <tr ref={headRowRef}>
+              <th {...stickyProps(stickyLeft, -1, 'uin-list-select')}>
                 {!grouped && (
                   <input
                     type="checkbox"
@@ -138,17 +206,18 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
                   />
                 )}
               </th>
-              {columns.map((col) => {
+              {columns.map((col, ci) => {
                 const isSorted = sort[0]?.field === col.field.name;
+                const pin = stickyProps(stickyLeft, ci, [
+                  col.numeric ? 'is-numeric' : '',
+                  col.field.sortable && onSortChange ? 'is-sortable' : '',
+                  isSorted ? `is-sorted-${sort[0].dir}` : '',
+                ].filter(Boolean).join(' '));
                 return (
                   <th
                     key={col.field.name}
-                    style={col.width !== undefined ? { width: col.width } : undefined}
-                    className={[
-                      col.numeric ? 'is-numeric' : '',
-                      col.field.sortable && onSortChange ? 'is-sortable' : '',
-                      isSorted ? `is-sorted-${sort[0].dir}` : '',
-                    ].join(' ')}
+                    style={{ ...(col.width !== undefined ? { width: col.width, minWidth: col.width } : {}), ...pin.style }}
+                    className={pin.className}
                     aria-sort={isSorted ? (sort[0].dir === 'asc' ? 'ascending' : 'descending') : undefined}
                     onClick={() => onHeaderClick(col)}
                   >
@@ -179,14 +248,17 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
 }
 
 function Row({ row, level }: { row: any; level: number }) {
-  const { columns, selected, toggleRow, onRowClick } = useCtx();
+  const { columns, selected, toggleRow, onRowClick, stickyLeft } = useCtx();
   const isSelected = selected.has(row._id);
   return (
     <tr
       className={`uin-list-row${isSelected ? ' is-selected' : ''}${onRowClick ? ' is-clickable' : ''}`}
       onClick={() => onRowClick?.(row)}
     >
-      <td className="uin-list-select" style={level ? { paddingLeft: 8 + level * 16 } : undefined}>
+      <td
+        {...stickyProps(stickyLeft, -1, 'uin-list-select')}
+        style={{ ...stickyProps(stickyLeft, -1).style, ...(level ? { paddingLeft: 8 + level * 16 } : {}) }}
+      >
         <input
           type="checkbox"
           aria-label="Select record"
@@ -195,10 +267,11 @@ function Row({ row, level }: { row: any; level: number }) {
           onChange={() => toggleRow(row._id)}
         />
       </td>
-      {columns.map((col) => {
+      {columns.map((col, ci) => {
         const value = row[col.field.name];
+        const pin = stickyProps(stickyLeft, ci, col.numeric ? 'is-numeric' : '');
         return (
-          <td key={col.field.name} className={col.numeric ? 'is-numeric' : undefined}>
+          <td key={col.field.name} className={pin.className} style={pin.style}>
             {col.field.type === 'boolean' ? (
               <input type="checkbox" checked={!!value} disabled aria-label={col.label} />
             ) : (
@@ -263,9 +336,11 @@ function GroupRow({ group, label, domain, level }: { group: ListGroup; label: st
   return (
     <>
       <tr className={`uin-list-group${open ? ' is-open' : ''}`} onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        <th colSpan={columns.length + 1} style={{ paddingLeft: 8 + level * 16 }}>
-          <span className="uin-list-group-caret">{open ? '▾' : '▸'}</span>
-          {label} <span className="uin-list-group-count">({group.count.toLocaleString()})</span>
+        <th colSpan={columns.length + 1}>
+          <span className="uin-list-group-label" style={{ paddingLeft: level * 16 }}>
+            <span className="uin-list-group-caret">{open ? '▾' : '▸'}</span>
+            {label} <span className="uin-list-group-count">({group.count.toLocaleString()})</span>
+          </span>
         </th>
       </tr>
       {open &&

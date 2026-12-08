@@ -350,7 +350,10 @@
 .uin-list {
   font: 14px/1.4 var(--uin-font);
   color: var(--uin-text);
-  overflow-x: auto;
+  /* The list is its own scroll area, so the header row and pinned columns stick
+     inside it. Limit its height (maxHeight prop, or a flex layout) for vertical sticking. */
+  overflow: auto;
+  position: relative;
   transition: opacity 0.15s;
 }
 
@@ -378,7 +381,7 @@
 .uin-list-table thead th {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 2;
   background: var(--uin-bg);
   border-bottom: 1px solid var(--uin-border);
   font-weight: 600;
@@ -415,6 +418,26 @@
   vertical-align: middle;
 }
 
+.uin-list-row {
+  background: var(--uin-bg);
+}
+
+/* Pinned columns */
+.uin-list-table .is-sticky {
+  position: sticky;
+  z-index: 1;
+  background: inherit;
+}
+
+.uin-list-table thead th.is-sticky {
+  z-index: 3;
+  background: var(--uin-bg);
+}
+
+.uin-list-table .is-sticky-last {
+  box-shadow: inset -1px 0 0 var(--uin-border);
+}
+
 .uin-list-row:hover {
   background: #f8f9fa;
 }
@@ -428,6 +451,7 @@
 }
 
 .uin-list-group th {
+  overflow: visible;
   background: #f1f2f4;
   font-weight: 600;
   cursor: pointer;
@@ -436,6 +460,12 @@
 
 .uin-list-group:hover th {
   background: #e7e9ed;
+}
+
+.uin-list-group-label {
+  position: sticky;
+  left: 8px;
+  display: inline-block;
 }
 
 .uin-list-group-caret {
@@ -464,4 +494,12 @@
 
 .uin-list-group-pager td {
   padding: 4px 8px;
+  overflow: visible;
+}
+
+.uin-list-group-pager .uin-pager,
+.uin-list-empty td > *,
+.uin-list-more td > * {
+  position: sticky;
+  left: 8px;
 }
