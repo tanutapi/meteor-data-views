@@ -1,6 +1,6 @@
 body {
   margin: 0;
-  background: #f9fafb;
+  background: var(--uin-page-bg);
 }
 
 
@@ -15,4 +15,10 @@ body {
 .demo-list {
   flex: 1;
   min-height: 0;
+}
+
+.demo-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }

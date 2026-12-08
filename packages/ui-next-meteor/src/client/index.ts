@@ -21,3 +21,4 @@ export {
 } from './SelectionActions';
 export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
 export { ACTION_ICONS } from './icons';
+export { useIsSmall, SMALL_SCREEN_QUERY } from './useIsSmall';

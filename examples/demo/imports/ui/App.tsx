@@ -50,17 +50,20 @@ export function App() {
         }
         search={<SearchView search={search} />}
         pager={
-          !grouped && (
-            <Pager
-              offset={list.offset}
-              limit={list.limit}
-              total={list.total}
-              onChange={(offset, newLimit) => {
-                if (newLimit) setLimit(newLimit);
-                list.setOffset(offset);
-              }}
-            />
-          )
+          <div className="demo-right">
+            {!grouped && (
+              <Pager
+                offset={list.offset}
+                limit={list.limit}
+                total={list.total}
+                onChange={(offset, newLimit) => {
+                  if (newLimit) setLimit(newLimit);
+                  list.setOffset(offset);
+                }}
+              />
+            )}
+            <ThemeToggle />
+          </div>
         }
       />
       <ListView
@@ -79,5 +82,26 @@ export function App() {
         refreshKey={refreshKey}
       />
     </div>
+  );
+}
+
+const THEMES = ['auto', 'light', 'dark'] as const;
+const THEME_LABEL = { auto: '◐ Auto', light: '☀ Light', dark: '☾ Dark' };
+
+// Cycles the library theme: follow the OS, light, dark.
+function ThemeToggle() {
+  const [theme, setTheme] = useState(
+    () => (document.documentElement.getAttribute('data-uin-theme') as (typeof THEMES)[number]) ?? 'auto',
+  );
+  const next = () => {
+    const t = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+    document.documentElement.setAttribute('data-uin-theme', t);
+    localStorage.setItem('uin-theme', t);
+    setTheme(t);
+  };
+  return (
+    <button type="button" className="uin-btn" title="Switch theme" onClick={next}>
+      {THEME_LABEL[theme]}
+    </button>
   );
 }
