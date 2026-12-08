@@ -11,9 +11,14 @@ import {
   type SearchFilterSpec,
 } from '../shared/search';
 import type { SearchModel } from './useSearch';
+import type { SearchFavorites } from './useSearchFavorites';
+import type { Favorite } from '../shared/favorites';
+import { ConfirmDialog } from './ConfirmDialog';
 
 export interface SearchViewProps {
   search: SearchModel;
+  /** From `useSearchFavorites(search)`: adds the Favorites column to the panel. */
+  favorites?: SearchFavorites;
   placeholder?: string;
   className?: string;
 }
@@ -37,6 +42,11 @@ const Icon = {
   caret: (
     <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
       <path fill="currentColor" d="M3 6h10l-5 5-5-5Z" />
+    </svg>
+  ),
+  star: (
+    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+      <path fill="currentColor" d="m8 1 2.1 4.4 4.9.6-3.6 3.4.9 4.8L8 11.9l-4.3 2.3.9-4.8L1 6l4.9-.6L8 1Z" />
     </svg>
   ),
   close: (
@@ -65,7 +75,7 @@ function filterGroups(filters: SearchFilterSpec[] = []): SearchFilterSpec[][] {
  * Odoo-style search bar: facet chips and a text input with autocomplete, plus a
  * toggle that opens the Filters / Group By panel.
  */
-export function SearchView({ search, placeholder = 'Search...', className }: SearchViewProps) {
+export function SearchView({ search, favorites, placeholder = 'Search...', className }: SearchViewProps) {
   const { model, spec, facets } = search;
   const [text, setText] = useState('');
   const [highlight, setHighlight] = useState(0);
@@ -282,7 +292,113 @@ export function SearchView({ search, placeholder = 'Search...', className }: Sea
               })}
             </div>
           )}
+          {favorites && <FavoritesColumn favorites={favorites} canSave={facets.length > 0} />}
         </div>
+      )}
+    </div>
+  );
+}
+
+function FavoritesColumn({ favorites, canSave }: { favorites: SearchFavorites; canSave: boolean }) {
+  const [saving, setSaving] = useState(false);
+  const [name, setName] = useState('');
+  const [isDefault, setIsDefault] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [toDelete, setToDelete] = useState<Favorite | null>(null);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || busy) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      await favorites.save(name.trim(), { isDefault });
+      setSaving(false);
+      setName('');
+      setIsDefault(false);
+    } catch (err) {
+      setMessage((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="uin-searchpanel-col uin-searchpanel-favorites">
+      <h6>
+        {Icon.star} Favorites
+      </h6>
+      {favorites.favorites.map((f) => (
+        <div key={f._id} className="uin-searchpanel-fav">
+          <button
+            type="button"
+            className={`uin-searchpanel-item${favorites.active?._id === f._id ? ' is-checked' : ''}`}
+            onClick={() => favorites.apply(f)}
+            title={f.isDefault ? `${f.name} (default)` : f.name}
+          >
+            {f.name}
+            {f.isDefault && <span className="uin-searchpanel-default"> (default)</span>}
+          </button>
+          <button
+            type="button"
+            className="uin-searchpanel-fav-remove"
+            aria-label={`Delete favorite ${f.name}`}
+            onClick={() => setToDelete(f)}
+          >
+            {Icon.close}
+          </button>
+        </div>
+      ))}
+      {favorites.error && !favorites.favorites.length && (
+        <p className="uin-searchpanel-note">{favorites.error.message}</p>
+      )}
+      {favorites.favorites.length > 0 && <hr />}
+      {!saving ? (
+        <button
+          type="button"
+          className="uin-searchpanel-item uin-searchpanel-expand"
+          onClick={() => setSaving(true)}
+          disabled={!canSave}
+          title={canSave ? undefined : 'Add a filter or group first'}
+        >
+          Save current search
+          <span className="uin-searchpanel-caret">{Icon.caret}</span>
+        </button>
+      ) : (
+        <form className="uin-searchpanel-save" onSubmit={submit}>
+          <input
+            className="uin-input"
+            autoFocus
+            placeholder="Name of the search"
+            value={name}
+            maxLength={100}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), setSaving(false))}
+          />
+          <label className="uin-searchpanel-check">
+            <input type="checkbox" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} />
+            Default filter
+          </label>
+          {message && <p className="uin-searchpanel-note is-error">{message}</p>}
+          <button type="submit" className="uin-btn uin-btn-primary" disabled={!name.trim() || busy}>
+            Save
+          </button>
+        </form>
+      )}
+      {toDelete && (
+        <ConfirmDialog
+          title="Delete favorite"
+          message={`Delete the favorite "${toDelete.name}"?`}
+          confirmLabel="Delete"
+          danger
+          onCancel={() => setToDelete(null)}
+          onConfirm={() => {
+            const f = toDelete;
+            setToDelete(null);
+            favorites.remove(f._id).catch(() => undefined);
+          }}
+        />
       )}
     </div>
   );

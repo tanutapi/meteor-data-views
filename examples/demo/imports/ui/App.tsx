@@ -8,6 +8,7 @@ import {
   useListSelection,
   useListSource,
   useSearch,
+  useSearchFavorites,
   type SortSpec,
 } from 'ui-next-meteor/client';
 import { PartnerModel, Partners } from '/imports/api/partners';
@@ -17,6 +18,7 @@ import { partnerSearch } from '/imports/api/partnerSearch';
 // above a list view.
 export function App() {
   const search = useSearch(PartnerModel, partnerSearch);
+  const favorites = useSearchFavorites(search);
   const [sort, setSort] = useState<SortSpec>([{ field: 'name', dir: 'asc' }]);
   const [limit, setLimit] = useState(80);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -48,7 +50,7 @@ export function App() {
             }}
           />
         }
-        search={<SearchView search={search} />}
+        search={<SearchView search={search} favorites={favorites} />}
         pager={
           <div className="demo-right">
             {!grouped && (

@@ -1,5 +1,5 @@
 import { Meteor } from 'meteor/meteor';
-import { defineListSource } from 'ui-next-meteor/server';
+import { defineListSource, defineSearchFavorites } from 'ui-next-meteor/server';
 import { PartnerModel, Partners } from '/imports/api/partners';
 import { seedPartners } from './seed';
 import { partnerActions } from './partnerActions';
@@ -18,3 +18,7 @@ defineListSource({
   scope: () => ({ ownerId: 'demo' }),
   actions: partnerActions,
 });
+
+// Saved searches. A real app keeps the default (favorites of the logged-in
+// user); the demo has no accounts, so visitors share one "demo" owner.
+defineSearchFavorites({ owner: (userId) => userId ?? 'demo' });
