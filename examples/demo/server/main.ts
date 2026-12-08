@@ -1,5 +1,6 @@
 import { Meteor } from 'meteor/meteor';
-import { Partners } from '/imports/api/partners';
+import { defineListSource } from 'ui-next-meteor/server';
+import { PartnerModel, Partners } from '/imports/api/partners';
 import { seedPartners } from './seed';
 
 Meteor.startup(async () => {
@@ -8,9 +9,10 @@ Meteor.startup(async () => {
   await seedPartners();
 });
 
-// Temporary smoke-test method for step 1. Replaced by the list data layer in step 2.
-Meteor.methods({
-  async 'demo.partnerCount'() {
-    return Partners.find().countAsync();
-  },
+defineListSource({
+  model: PartnerModel,
+  collection: Partners,
+  // The demo has no accounts, so everyone sees the demo owner's records.
+  // A real app would return e.g. { ownerId: userId }, or null to deny.
+  scope: () => ({ ownerId: 'demo' }),
 });

@@ -1,2 +1,3 @@
-// Client entry: React components and hooks (search view, list view) land here.
 export * from '../shared/model';
+export * from '../shared/query';
+export { useListSource, type UseListSourceOptions, type ListSourceState } from './useListSource';

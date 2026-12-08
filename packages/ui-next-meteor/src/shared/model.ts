@@ -40,7 +40,7 @@ export interface ModelDef {
   fields: ReadonlyArray<FieldDef>;
 }
 
-export function defineModel<const M extends ModelDef>(model: M): M {
+export function defineModel(model: ModelDef): ModelDef {
   const seen = new Set<string>();
   for (const field of model.fields) {
     if (!field.name || field.name.startsWith('$')) {
