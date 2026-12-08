@@ -22,7 +22,7 @@ contacts in MongoDB._
 | 4 | List view: columns from the model, click-to-sort, row selection, Odoo pager (`1-80 / 1,234`), grouped rows | Done (verified in the Meteor demo app) |
 | 5 | Actions on selected rows (Odoo 20 selection bar, ⚙ Actions menu, confirm dialog, Select all) | Done (verified in the Meteor demo app) |
 | 6 | Phone layout and dark mode | Done (verified in the Meteor demo app; section 7 screenshots are from sample data) |
-| 7 | Search and list polish: date filters, group sums and footer totals, optional columns, favorites (saved per user), custom filters | Done (unit tested and checked in a browser; Meteor check pending) |
+| 7 | Search and list polish: date filters, group sums and footer totals, optional columns, favorites (saved per user), custom filters | Done (verified in the Meteor demo app) |
 | - | Later: form view (then editing), kanban view | Ideas |
 
 ## Design decisions
@@ -356,6 +356,16 @@ columns; and the list keeps scrolling sideways with pinned columns. `useIsSmall(
 exported for apps that want the same breakpoint.
 
 ### 8. Date filters, totals, optional columns, favorites and custom filters
+
+![Filters panel with "Created on" expanded into months, quarters and years; December 2026 picked, 100 contacts](docs/screenshots/date-filter.png)
+
+![Contacts grouped by Country with the credit sum on each group row and the overall total in the footer](docs/screenshots/grouped-sums.png)
+
+![Add Custom Filter dialog: match any of Name contains "som", Credit > 500](docs/screenshots/custom-filter.png)
+
+![Favorites column with a saved default search "Som or big credit" applied](docs/screenshots/favorites.png)
+
+_Screenshots from the Meteor demo app with seeded data._
 
 **Date filters.** A filter with `date` instead of `domain` offers months, quarters and
 years, like Odoo's date filters:

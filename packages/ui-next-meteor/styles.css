@@ -824,6 +824,9 @@
 
 .uin-list-table tfoot td.is-sticky {
   z-index: 3;
+  /* .is-sticky sets background: inherit (transparent here), so pinned footer
+     cells would let the rows scrolling underneath show through. */
+  background: var(--uin-bg);
 }
 
 .uin-list-group-label {
