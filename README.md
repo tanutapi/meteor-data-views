@@ -20,8 +20,8 @@ contacts in MongoDB._
 | 2 | Data layer: search method returns page ids, publication by ids | Done (unit tested, verified in the demo app) |
 | 3 | Search view: field search, preset filters, group-by, removable facets | Done (verified in the Meteor demo app) |
 | 4 | List view: columns from the model, click-to-sort, row selection, Odoo pager (`1-80 / 1,234`), grouped rows | Done (verified in the Meteor demo app) |
-| 5 | Actions on selected rows (Odoo 20 selection bar, ⚙ Actions menu, confirm dialog, Select all) | Done (checked in a browser with sample data; not yet re-run in Meteor) |
-| 6 | Phone layout and dark mode | Done (checked in a browser with sample data; not yet re-run in Meteor) |
+| 5 | Actions on selected rows (Odoo 20 selection bar, ⚙ Actions menu, confirm dialog, Select all) | Done (verified in the Meteor demo app) |
+| 6 | Phone layout and dark mode | Done (verified in the Meteor demo app; section 7 screenshots are from sample data) |
 | - | Later: group sums for numeric columns, inline editing, favorites, custom filters, form and kanban views | Ideas |
 
 ## Design decisions
@@ -238,9 +238,9 @@ return (
 
 ![Three rows selected: a "3 selected" pill, a "Set as company" button and the open Actions menu with Set as individual, Export, Duplicate and Delete](docs/screenshots/actions-menu.png)
 
-![Whole page selected: the pill offers "Select all 434"](docs/screenshots/actions-select-all.png)
+![After "Select all": the pill reads "All 5,000 selected"](docs/screenshots/actions-select-all.png)
 
-_Screenshots rendered in a browser with sample data._
+_Screenshots from the Meteor demo app with seeded data._
 
 Like Odoo 20: once rows are ticked, the control panel shows a filled **"N selected"** pill
 (with **→ Select all N** when the whole page is ticked and the search has more, and ✕ to
@@ -297,7 +297,7 @@ toast), `download` (saved by the browser) and `reload: false` to keep the select
 On the client:
 
 ```tsx
-const selection = useListSelection();
+const selection = useListSelection([search.domain, search.groupBy]); // cleared when the search changes
 const [refreshKey, setRefreshKey] = useState(0);
 const list = useListSource(PartnerModel, Partners, { domain: search.domain, sort, refreshKey });
 
@@ -377,8 +377,8 @@ The demo's `.npmrc` sets `install-links=true`, so npm copies the built library i
 `node_modules` instead of symlinking the package folder. A symlink would pull in the
 library's own dev copy of React and break hooks ("Invalid hook call"). A plain
 `npm install` won't refresh that copy, so after changing the library run
-`meteor npm run sync:lib` in the demo (it rebuilds the library and reinstalls it with
-`--force`).
+`meteor npm run sync:lib` in the demo (it rebuilds the library, deletes the old copy and
+installs the new one).
 
 ### Running Meteor in Claude Code cloud sessions
 
