@@ -76,7 +76,7 @@ export function isValidFacets(facets: unknown): facets is Facet[] {
       case 'groupBy':
         return isStrArray(f.fields) && f.fields.length > 0;
       case 'custom':
-        return typeof f.label === 'string' && f.label.length <= 500 && Array.isArray(f.domain);
+        return typeof f.label === 'string' && f.label.length <= 1000 && Array.isArray(f.domain) && f.domain.length > 0 && f.domain.length <= 50;
       default:
         return false;
     }

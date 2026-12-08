@@ -2,6 +2,7 @@ export * from './shared/model';
 export * from './shared/query';
 export * from './shared/search';
 export * from './shared/groups';
+export * from './shared/customFilter';
 export * from './shared/favorites';
 export * from './shared/aggregates';
 export * from './shared/format';

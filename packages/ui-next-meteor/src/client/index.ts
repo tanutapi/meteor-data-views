@@ -3,6 +3,7 @@ export * from '../shared/query';
 export * from '../shared/search';
 export * from '../shared/dateFilter';
 export * from '../shared/groups';
+export * from '../shared/customFilter';
 export * from '../shared/favorites';
 export * from '../shared/aggregates';
 export * from '../shared/format';
@@ -11,6 +12,7 @@ export { useListSource, type UseListSourceOptions, type ListSourceState } from '
 export { useListGroups, type ListGroupsState } from './useListGroups';
 export { useSearch, type SearchModel, type UseSearchOptions } from './useSearch';
 export { SearchView, type SearchViewProps } from './SearchView';
+export { CustomFilterDialog, type CustomFilterDialogProps } from './CustomFilterDialog';
 export { useSearchFavorites, type SearchFavorites, type UseSearchFavoritesOptions } from './useSearchFavorites';
 export { ListView, type ListViewProps, type ListColumn } from './ListView';
 export { useColumnVisibility, OptionalColumnsToggle, type ColumnVisibility } from './OptionalColumns';

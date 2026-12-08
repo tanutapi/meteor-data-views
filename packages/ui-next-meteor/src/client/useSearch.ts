@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import type { ModelDef } from '../shared/model';
 import type { Domain } from '../shared/query';
 import {
+  addCustomFilter,
   addFieldValue,
   facetsGroupBy,
   facetsToDomain,
@@ -34,6 +35,8 @@ export interface SearchModel {
   toggleGroupBy: (field: string) => void;
   /** Toggles a month/quarter/year option (`month:12`, `quarter:2`, `year:2026`) of a date filter. */
   toggleDateOption: (name: string, optionId: string) => void;
+  /** Adds a custom filter facet (from "Add Custom Filter"). */
+  addCustomFilter: (filter: { label: string; domain: Domain }) => void;
   removeFacet: (index: number) => void;
   clear: () => void;
 }
@@ -57,6 +60,10 @@ export function useSearch(model: ModelDef, spec: SearchSpec, options: UseSearchO
     toggleDateOption: useCallback(
       (name: string, optionId: string) => setFacets((f) => toggleDateOption(f, spec, name, optionId, new Date())),
       [spec],
+    ),
+    addCustomFilter: useCallback(
+      (filter: { label: string; domain: Domain }) => setFacets((f) => addCustomFilter(f, filter)),
+      [],
     ),
     removeFacet: useCallback((index: number) => setFacets((f) => removeFacet(f, index)), []),
     clear: useCallback(() => setFacets([]), []),

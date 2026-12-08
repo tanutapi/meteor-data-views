@@ -14,11 +14,15 @@ import type { SearchModel } from './useSearch';
 import type { SearchFavorites } from './useSearchFavorites';
 import type { Favorite } from '../shared/favorites';
 import { ConfirmDialog } from './ConfirmDialog';
+import { CustomFilterDialog } from './CustomFilterDialog';
+import { customFilterFields } from '../shared/customFilter';
 
 export interface SearchViewProps {
   search: SearchModel;
   /** From `useSearchFavorites(search)`: adds the Favorites column to the panel. */
   favorites?: SearchFavorites;
+  /** Offer "Add Custom Filter" (rules on searchable fields). Default true. */
+  customFilters?: boolean;
   placeholder?: string;
   className?: string;
 }
@@ -75,13 +79,21 @@ function filterGroups(filters: SearchFilterSpec[] = []): SearchFilterSpec[][] {
  * Odoo-style search bar: facet chips and a text input with autocomplete, plus a
  * toggle that opens the Filters / Group By panel.
  */
-export function SearchView({ search, favorites, placeholder = 'Search...', className }: SearchViewProps) {
+export function SearchView({
+  search,
+  favorites,
+  customFilters = true,
+  placeholder = 'Search...',
+  className,
+}: SearchViewProps) {
   const { model, spec, facets } = search;
   const [text, setText] = useState('');
   const [highlight, setHighlight] = useState(0);
   const [panelOpen, setPanelOpen] = useState(false);
   const [focused, setFocused] = useState(false);
   const [openDate, setOpenDate] = useState<string | null>(null);
+  const [customOpen, setCustomOpen] = useState(false);
+  const canCustom = customFilters && customFilterFields(model).length > 0;
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
@@ -137,7 +149,7 @@ export function SearchView({ search, favorites, placeholder = 'Search...', class
           <span className="uin-searchview-icon">{Icon.search}</span>
           {facets.map((facet, i) => {
             const { title, values } = describeFacet(model, spec, facet);
-            const icon = facet.type === 'filter' ? Icon.filter : facet.type === 'groupBy' ? Icon.layers : null;
+            const icon = facet.type === 'filter' || facet.type === 'custom' ? Icon.filter : facet.type === 'groupBy' ? Icon.layers : null;
             return (
               <span key={i} className={`uin-facet uin-facet-${facet.type}`}>
                 <span className="uin-facet-title" title={title}>
@@ -216,7 +228,7 @@ export function SearchView({ search, favorites, placeholder = 'Search...', class
 
       {panelOpen && (
         <div className="uin-dropdown uin-searchpanel">
-          {groups.length > 0 && (
+          {(groups.length > 0 || canCustom) && (
             <div className="uin-searchpanel-col uin-searchpanel-filters">
               <h6>
                 {Icon.filter} Filters
@@ -270,6 +282,14 @@ export function SearchView({ search, favorites, placeholder = 'Search...', class
                   )}
                 </React.Fragment>
               ))}
+              {canCustom && (
+                <>
+                  {groups.length > 0 && <hr />}
+                  <button type="button" className="uin-searchpanel-item" onClick={() => setCustomOpen(true)}>
+                    Add Custom Filter
+                  </button>
+                </>
+              )}
             </div>
           )}
           {(spec.groupBy?.length ?? 0) > 0 && (
@@ -294,6 +314,16 @@ export function SearchView({ search, favorites, placeholder = 'Search...', class
           )}
           {favorites && <FavoritesColumn favorites={favorites} canSave={facets.length > 0} />}
         </div>
+      )}
+      {customOpen && (
+        <CustomFilterDialog
+          model={model}
+          onApply={(filter) => {
+            search.addCustomFilter(filter);
+            setPanelOpen(false);
+          }}
+          onClose={() => setCustomOpen(false)}
+        />
       )}
     </div>
   );

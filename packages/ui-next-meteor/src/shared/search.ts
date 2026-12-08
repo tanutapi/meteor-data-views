@@ -51,7 +51,9 @@ export interface FieldFacetValue {
 export type Facet =
   | { type: 'field'; field: string; values: FieldFacetValue[] }
   | { type: 'filter'; group: string; names: string[] }
-  | { type: 'groupBy'; fields: string[] };
+  | { type: 'groupBy'; fields: string[] }
+  /** A filter the user built with "Add Custom Filter". */
+  | { type: 'custom'; label: string; domain: Domain };
 
 export interface Suggestion {
   field: string;
@@ -195,6 +197,12 @@ export function selectedDateOptions(facets: Facet[], name: string): string[] {
   return out;
 }
 
+/** Adds a custom filter as its own facet (ANDed with the rest of the search). */
+export function addCustomFilter(facets: Facet[], filter: { label: string; domain: Domain }): Facet[] {
+  if (!filter.domain.length) return facets;
+  return [...facets, { type: 'custom', label: filter.label, domain: filter.domain }];
+}
+
 export function toggleGroupBy(facets: Facet[], field: string): Facet[] {
   const i = facets.findIndex((f) => f.type === 'groupBy');
   if (i === -1) return [...facets, { type: 'groupBy', fields: [field] }];
@@ -250,6 +258,8 @@ export function facetsToDomain(spec: SearchSpec, facets: Facet[]): Domain {
       }
       const term = orOf(terms);
       if (term) domain.push(term);
+    } else if (facet.type === 'custom') {
+      domain.push(...facet.domain);
     }
   }
   return domain;
@@ -283,6 +293,7 @@ export function describeFacet(model: ModelDef, spec: SearchSpec, facet: Facet): 
     }
     return { title: 'Filter', values };
   }
+  if (facet.type === 'custom') return { title: 'Filter', values: [facet.label] };
   return {
     title: 'Group By',
     values: facet.fields.map((name) => {
