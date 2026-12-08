@@ -4,10 +4,10 @@ Odoo-style data views for **Meteor 3 + React**: a search view, a list view, acti
 selected rows and a form view, modelled on Odoo 20's
 [view architectures](https://www.odoo.com/documentation/20.0/developer/reference/user_interface/view_architectures.html).
 
-![Contacts list view with control panel: title, search bar and pager above a sortable list](https://github.com/tanutapi/ui-next-meteor/blob/main/docs/screenshots/list-flat.png?raw=true)
+![Contacts list view with control panel: title, search bar and pager above a sortable list](https://github.com/tanutapi/meteor-data-views/blob/main/docs/screenshots/list-flat.png?raw=true)
 
-**Documentation: [wiki](https://github.com/tanutapi/ui-next-meteor/wiki)** ·
-[Source and demo app](https://github.com/tanutapi/ui-next-meteor)
+**Documentation: [wiki](https://github.com/tanutapi/meteor-data-views/wiki)** ·
+[Source and demo app](https://github.com/tanutapi/meteor-data-views)
 
 ## Install
 
@@ -86,7 +86,7 @@ const list = useListSource(PartnerModel, Partners, { domain: search.domain });
 <ListView model={PartnerModel} collection={Partners} list={list} columns={['name', 'country']} />
 ```
 
-The full walk-through is in [Getting Started](https://github.com/tanutapi/ui-next-meteor/wiki/Getting-Started).
+The full walk-through is in [Getting Started](https://github.com/tanutapi/meteor-data-views/wiki/Getting-Started).
 
 ## License
 

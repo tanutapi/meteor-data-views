@@ -16,14 +16,14 @@
   ],
   "license": "MIT",
   "author": "tanutapi",
-  "homepage": "https://github.com/tanutapi/ui-next-meteor/wiki",
+  "homepage": "https://github.com/tanutapi/meteor-data-views/wiki",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/tanutapi/ui-next-meteor.git",
+    "url": "git+https://github.com/tanutapi/meteor-data-views.git",
     "directory": "packages/meteor-data-views"
   },
   "bugs": {
-    "url": "https://github.com/tanutapi/ui-next-meteor/issues"
+    "url": "https://github.com/tanutapi/meteor-data-views/issues"
   },
   "type": "module",
   "main": "./dist/index.js",

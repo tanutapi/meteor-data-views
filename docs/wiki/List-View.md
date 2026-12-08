@@ -1,8 +1,8 @@
 # List View
 
-![List view: control panel with title, search and pager above a sortable list of contacts](https://github.com/tanutapi/ui-next-meteor/blob/main/docs/screenshots/list-flat.png?raw=true)
+![List view: control panel with title, search and pager above a sortable list of contacts](https://github.com/tanutapi/meteor-data-views/blob/main/docs/screenshots/list-flat.png?raw=true)
 
-![Grouped list: contacts grouped by Country, then Company / Individual, with Thailand > No expanded](https://github.com/tanutapi/ui-next-meteor/blob/main/docs/screenshots/list-grouped.png?raw=true)
+![Grouped list: contacts grouped by Country, then Company / Individual, with Thailand > No expanded](https://github.com/tanutapi/meteor-data-views/blob/main/docs/screenshots/list-grouped.png?raw=true)
 
 ## Usage
 
@@ -70,7 +70,7 @@ Group-by fields must be `searchable` and of type `char`, `selection`, `boolean`,
 
 ## Group sums and footer totals
 
-![Contacts grouped by Country with the credit sum on each group row and the overall total in the footer](https://github.com/tanutapi/ui-next-meteor/blob/main/docs/screenshots/grouped-sums.png?raw=true)
+![Contacts grouped by Country with the credit sum on each group row and the overall total in the footer](https://github.com/tanutapi/meteor-data-views/blob/main/docs/screenshots/grouped-sums.png?raw=true)
 
 Give a numeric field an aggregate:
 

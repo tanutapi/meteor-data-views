@@ -1,10 +1,10 @@
 # Form View
 
-![Contact form: breadcrumb, save and discard icons, record pager, statusbar, two-column groups and notebook tabs](https://github.com/tanutapi/ui-next-meteor/blob/main/docs/screenshots/form-dirty.png?raw=true)
+![Contact form: breadcrumb, save and discard icons, record pager, statusbar, two-column groups and notebook tabs](https://github.com/tanutapi/meteor-data-views/blob/main/docs/screenshots/form-dirty.png?raw=true)
 
-![Leaving a record with unsaved changes asks first](https://github.com/tanutapi/ui-next-meteor/blob/main/docs/screenshots/form-discard.png?raw=true)
+![Leaving a record with unsaved changes asks first](https://github.com/tanutapi/meteor-data-views/blob/main/docs/screenshots/form-discard.png?raw=true)
 
-<img src="https://github.com/tanutapi/ui-next-meteor/blob/main/docs/screenshots/form-new-invalid.png?raw=true" alt="New contact with an empty required name and a bad number marked red" width="640"> <img src="https://github.com/tanutapi/ui-next-meteor/blob/main/docs/screenshots/form-phone-dark.png?raw=true" alt="Phone, dark mode: one column, statusbar as a dropdown" width="180">
+<img src="https://github.com/tanutapi/meteor-data-views/blob/main/docs/screenshots/form-new-invalid.png?raw=true" alt="New contact with an empty required name and a bad number marked red" width="640"> <img src="https://github.com/tanutapi/meteor-data-views/blob/main/docs/screenshots/form-phone-dark.png?raw=true" alt="Phone, dark mode: one column, statusbar as a dropdown" width="180">
 
 Modelled on Odoo 20's form view:
 
