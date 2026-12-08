@@ -1,0 +1,9 @@
+body {
+  margin: 0;
+  background: #f9fafb;
+}
+
+.demo-selected {
+  color: var(--uin-primary);
+  font-weight: 500;
+}

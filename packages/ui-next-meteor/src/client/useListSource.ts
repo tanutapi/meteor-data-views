@@ -16,6 +16,8 @@ export interface UseListSourceOptions {
   sort?: SortSpec;
   /** Rows per page. Default 80, like Odoo. */
   limit?: number;
+  /** Set to false to skip loading, e.g. while the list is grouped. Default true. */
+  enabled?: boolean;
 }
 
 export interface ListSourceState<T> {
@@ -42,7 +44,7 @@ export interface ListSourceState<T> {
 export function useListSource<T extends { _id: string }>(
   model: ModelDef,
   collection: Mongo.Collection<T>,
-  { domain = [], sort = [], limit = 80 }: UseListSourceOptions = {},
+  { domain = [], sort = [], limit = 80, enabled = true }: UseListSourceOptions = {},
 ): ListSourceState<T> {
   const queryKey = JSON.stringify([domain, sort, limit]);
   const [offset, setOffsetState] = useState(0);
@@ -63,6 +65,11 @@ export function useListSource<T extends { _id: string }>(
 
   useEffect(() => {
     const id = ++requestId.current;
+    if (!enabled) {
+      setPage({ total: 0, ids: [] });
+      setCalling(false);
+      return;
+    }
     setCalling(true);
     Meteor.callAsync(listMethodName(model), { domain, sort, offset: effectiveOffset, limit })
       .then((result: ListPage) => {
@@ -79,9 +86,9 @@ export function useListSource<T extends { _id: string }>(
         if (id === requestId.current) setCalling(false);
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [model.name, queryKey, effectiveOffset, nonce]);
+  }, [model.name, queryKey, effectiveOffset, nonce, enabled]);
 
-  const isSubLoading = useSubscribe(listPublicationName(model), page.ids);
+  const isSubLoading = useSubscribe(page.ids.length ? listPublicationName(model) : undefined, page.ids);
   const subLoading = isSubLoading();
 
   const rows = useTracker(() => {

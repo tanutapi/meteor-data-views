@@ -222,3 +222,246 @@
   color: var(--uin-primary);
   font-weight: 700;
 }
+
+/* Buttons */
+.uin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--uin-border);
+  background: var(--uin-bg);
+  color: var(--uin-text);
+  font: inherit;
+  border-radius: var(--uin-radius);
+  cursor: pointer;
+}
+
+.uin-btn:hover:not(:disabled) {
+  background: var(--uin-hover);
+}
+
+.uin-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.uin-btn-primary {
+  background: var(--uin-primary);
+  border-color: var(--uin-primary);
+  color: #fff;
+}
+
+.uin-btn-primary:hover:not(:disabled) {
+  background: #5f3f57;
+}
+
+.uin-btn-group {
+  display: inline-flex;
+}
+
+.uin-btn-group .uin-btn {
+  border-radius: 0;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.uin-btn-group .uin-btn:first-child {
+  border-radius: var(--uin-radius) 0 0 var(--uin-radius);
+}
+
+.uin-btn-group .uin-btn:last-child {
+  border-radius: 0 var(--uin-radius) var(--uin-radius) 0;
+  margin-left: -1px;
+}
+
+/* Control panel */
+.uin-control-panel {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--uin-border);
+  background: var(--uin-bg);
+  font: 14px/1.4 var(--uin-font);
+  color: var(--uin-text);
+}
+
+.uin-control-panel-main {
+  display: grid;
+  grid-template-columns: 1fr minmax(280px, 2fr) 1fr;
+  align-items: center;
+  gap: 16px;
+}
+
+.uin-control-panel-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.uin-control-panel-title {
+  font-size: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.uin-control-panel-search .uin-searchview {
+  max-width: none;
+}
+
+.uin-control-panel-right {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Pager */
+.uin-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.uin-pager-range.is-editable {
+  cursor: pointer;
+  border-radius: 3px;
+  padding: 1px 2px;
+}
+
+.uin-pager-range.is-editable:hover {
+  background: var(--uin-hover);
+}
+
+.uin-pager-input {
+  font: inherit;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 1px solid var(--uin-primary);
+  outline: 0;
+}
+
+.uin-pager-total {
+  color: var(--uin-muted);
+}
+
+/* List view */
+.uin-list {
+  font: 14px/1.4 var(--uin-font);
+  color: var(--uin-text);
+  overflow-x: auto;
+  transition: opacity 0.15s;
+}
+
+.uin-list.is-loading {
+  opacity: 0.6;
+}
+
+.uin-list-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--uin-bg);
+}
+
+.uin-list-table th,
+.uin-list-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #eceef0;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 320px;
+}
+
+.uin-list-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--uin-bg);
+  border-bottom: 1px solid var(--uin-border);
+  font-weight: 600;
+  user-select: none;
+}
+
+.uin-list-table thead th.is-sortable {
+  cursor: pointer;
+}
+
+.uin-list-table thead th.is-sortable:hover {
+  background: var(--uin-hover);
+}
+
+.uin-list-table .is-numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.uin-list-sort-caret {
+  margin-left: 4px;
+  font-size: 9px;
+  color: var(--uin-muted);
+}
+
+.uin-list-select {
+  width: 32px;
+}
+
+.uin-list-select input,
+.uin-list-row input[type='checkbox'] {
+  accent-color: var(--uin-primary);
+  margin: 0;
+  vertical-align: middle;
+}
+
+.uin-list-row:hover {
+  background: #f8f9fa;
+}
+
+.uin-list-row.is-clickable {
+  cursor: pointer;
+}
+
+.uin-list-row.is-selected {
+  background: var(--uin-primary-soft);
+}
+
+.uin-list-group th {
+  background: #f1f2f4;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.uin-list-group:hover th {
+  background: #e7e9ed;
+}
+
+.uin-list-group-caret {
+  display: inline-block;
+  width: 14px;
+  color: var(--uin-muted);
+}
+
+.uin-list-group-count {
+  color: var(--uin-muted);
+  font-weight: 400;
+}
+
+.uin-list-empty td,
+.uin-list-more td {
+  color: var(--uin-muted);
+  text-align: center;
+  padding: 24px 8px;
+}
+
+.uin-list-more td {
+  padding: 8px;
+  text-align: left;
+  font-style: italic;
+}
+
+.uin-list-group-pager td {
+  padding: 4px 8px;
+}

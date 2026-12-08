@@ -18,9 +18,9 @@ header to sort, page through 80 rows at a time). The real search and list views 
 | --- | --- | --- |
 | 1 | Repo setup: library package + Meteor demo app with seeded data | Done |
 | 2 | Data layer: search method returns page ids, publication by ids | Done (unit tested, verified in the demo app) |
-| 3 | Search view: field search, preset filters, group-by, removable facets | Done (component checked in a browser; demo app not yet re-run in Meteor) |
-| 4 | List view: columns from the model, click-to-sort, row selection, Odoo pager (`1-80 / 1,234`), grouped rows | Next |
-| - | Later: inline editing, favorites, custom filters, form and kanban views | Ideas |
+| 3 | Search view: field search, preset filters, group-by, removable facets | Done (checked in a browser with sample data; not yet re-run in Meteor) |
+| 4 | List view: columns from the model, click-to-sort, row selection, Odoo pager (`1-80 / 1,234`), grouped rows | Done (checked in a browser with sample data; not yet re-run in Meteor) |
+| - | Later: group sums for numeric columns, inline editing, favorites, custom filters, form and kanban views | Ideas |
 
 ## Design decisions
 
@@ -53,7 +53,7 @@ Entry points:
 | Import | Contents |
 | --- | --- |
 | `ui-next-meteor` | Shared: `defineModel`, field helpers, domain and sort types. |
-| `ui-next-meteor/client` | React hooks and components: `useListSource`, `useSearch`, `<SearchView>` (list view to come). |
+| `ui-next-meteor/client` | React hooks and components: `useListSource`, `useListGroups`, `useSearch`, `<SearchView>`, `<ListView>`, `<Pager>`, `<ControlPanel>`. |
 | `ui-next-meteor/styles.css` | Odoo-style CSS. Theme it with the `--uin-*` CSS variables. |
 | `ui-next-meteor/server` | `defineListSource`. |
 
@@ -170,6 +170,62 @@ numeric fields match exact numbers. `search.groupBy` holds the chosen group-bys 
 (the list view will use it). Everything still goes through the server checks, so filters
 can only touch `searchable` fields.
 
+### 5. Show the list view (client)
+
+![List view: control panel with title, search and pager above a sortable list of contacts](docs/screenshots/list-flat.png)
+
+![Grouped list: contacts grouped by Country, then Company / Individual, with Thailand > No expanded](docs/screenshots/list-grouped.png)
+
+_Screenshots rendered in a browser with sample data._
+
+```tsx
+import { ControlPanel, ListView, Pager, SearchView, useListSource, useSearch } from 'ui-next-meteor/client';
+
+const search = useSearch(PartnerModel, partnerSearch);
+const [sort, setSort] = useState<SortSpec>([{ field: 'name', dir: 'asc' }]);
+const grouped = search.groupBy.length > 0;
+const list = useListSource(PartnerModel, Partners, {
+  domain: search.domain,
+  sort,
+  enabled: !grouped, // grouped lists load each open group on its own
+});
+
+return (
+  <>
+    <ControlPanel
+      title="Contacts"
+      search={<SearchView search={search} />}
+      pager={!grouped && <Pager offset={list.offset} limit={list.limit} total={list.total} onChange={list.setOffset} />}
+    />
+    <ListView
+      model={PartnerModel}
+      collection={Partners}
+      list={list}
+      columns={['name', 'email', 'country', 'isCompany', 'credit', 'createdAt']}
+      domain={search.domain}
+      groupBy={search.groupBy}
+      sort={sort}
+      onSortChange={setSort}
+      onSelectionChange={(ids) => console.log(ids)}
+    />
+  </>
+);
+```
+
+- **Columns** format values by field type: numbers right-aligned with 2 decimals for
+  `float` / `monetary`, selection labels, read-only checkboxes for booleans, local dates.
+- **Sorting:** click a header of a `sortable` field to sort; click again to flip.
+- **Selection:** row checkboxes plus a select-all for the current page. Pass `selection`
+  to control it, or just listen with `onSelectionChange`.
+- **Pager:** "1-80 / 5,000" with wrap-around previous / next. Click the range to type one,
+  e.g. `81-200`; `onChange(offset, limit)` gets the new page size too.
+- **Grouping:** with `groupBy`, the list shows one row per group with its record count
+  (method `ui-next.<model>.groups`, a Mongo aggregation). Groups open on click and can
+  nest several levels. An open group loads its records with the same ids-then-subscribe
+  approach and has its own pager. Group-by fields must be `searchable` and of type
+  `char`, `selection`, `boolean`, `integer`, `date` or `datetime`; dates group by month
+  (UTC). At most `maxLimit` groups are listed per level.
+
 ## Development
 
 Library:
@@ -192,8 +248,10 @@ meteor run         # http://localhost:3000
 
 The demo's `.npmrc` sets `install-links=true`, so npm copies the built library into
 `node_modules` instead of symlinking the package folder. A symlink would pull in the
-library's own dev copy of React and break hooks ("Invalid hook call"). After rebuilding
-the library, run `meteor npm install` in the demo again to pick up the new `dist/`.
+library's own dev copy of React and break hooks ("Invalid hook call"). A plain
+`npm install` won't refresh that copy, so after changing the library run
+`meteor npm run sync:lib` in the demo (it rebuilds the library and reinstalls it with
+`--force`).
 
 ### Running Meteor in Claude Code cloud sessions
 

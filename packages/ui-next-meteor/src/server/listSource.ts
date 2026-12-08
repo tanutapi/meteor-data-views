@@ -10,9 +10,11 @@ import {
   normalizePaging,
   QueryError,
   sortToMongo,
+  groupsMethodName,
   type ListPage,
   type ListParams,
 } from '../shared/query';
+import { groupPipeline, type GroupPage, type GroupParams } from '../shared/groups';
 
 type Selector = Record<string, unknown>;
 
@@ -73,6 +75,31 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
           .fetchAsync(),
       ]);
       return { total, ids: docs.map((d) => d._id) };
+    },
+  });
+
+  Meteor.methods({
+    async [groupsMethodName(model)](this: Meteor.MethodThisType, params: GroupParams): Promise<GroupPage> {
+      check(params, Match.ObjectIncluding({ groupBy: String }));
+      const scopeSelector = await scope(this.userId);
+      if (!scopeSelector) throw new Meteor.Error('ui-next.forbidden', 'Access denied');
+      const { limit } = normalizePaging(0, params.limit, maxLimit);
+      let pipeline: Record<string, unknown>[];
+      try {
+        const selector = withScope(scopeSelector, domainToSelector(model, params.domain));
+        pipeline = groupPipeline(model, selector, params.groupBy, limit);
+      } catch (e) {
+        if (e instanceof QueryError) throw new Meteor.Error('ui-next.bad-query', e.message);
+        throw e;
+      }
+      const [result] = (await collection.rawCollection().aggregate(pipeline).toArray()) as Array<{
+        groups: Array<{ _id: GroupPage['groups'][number]['key']; count: number }>;
+        total: Array<{ n: number }>;
+      }>;
+      return {
+        groups: (result?.groups ?? []).map((g) => ({ key: g._id, count: g.count })),
+        totalGroups: result?.total[0]?.n ?? 0,
+      };
     },
   });
 

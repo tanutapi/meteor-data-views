@@ -3,7 +3,8 @@
   "private": true,
   "scripts": {
     "start": "meteor run",
-    "build:lib": "npm --prefix ../../packages/ui-next-meteor run build"
+    "build:lib": "npm --prefix ../../packages/ui-next-meteor run build",
+    "sync:lib": "npm --prefix ../../packages/ui-next-meteor run build && npm install --force ../../packages/ui-next-meteor"
   },
   "dependencies": {
     "@babel/runtime": "^7.28.0",

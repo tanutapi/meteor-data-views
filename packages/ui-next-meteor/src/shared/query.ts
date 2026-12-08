@@ -209,3 +209,7 @@ export function listMethodName(model: ModelDef) {
 export function listPublicationName(model: ModelDef) {
   return `ui-next.${model.name}.byIds`;
 }
+
+export function groupsMethodName(model: ModelDef) {
+  return `ui-next.${model.name}.groups`;
+}
