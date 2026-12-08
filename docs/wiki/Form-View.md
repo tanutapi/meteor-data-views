@@ -1,0 +1,109 @@
+# Form View
+
+![Contact form: breadcrumb, save and discard icons, record pager, statusbar, two-column groups and notebook tabs](https://github.com/tanutapi/ui-next-meteor/blob/main/docs/screenshots/form-dirty.png?raw=true)
+
+![Leaving a record with unsaved changes asks first](https://github.com/tanutapi/ui-next-meteor/blob/main/docs/screenshots/form-discard.png?raw=true)
+
+<img src="https://github.com/tanutapi/ui-next-meteor/blob/main/docs/screenshots/form-new-invalid.png?raw=true" alt="New contact with an empty required name and a bad number marked red" width="640"> <img src="https://github.com/tanutapi/ui-next-meteor/blob/main/docs/screenshots/form-phone-dark.png?raw=true" alt="Phone, dark mode: one column, statusbar as a dropdown" width="180">
+
+Modelled on Odoo 20's form view:
+
+- The record is always editable. Fields look like text until hovered.
+- The save (cloud) and discard (×) icons appear next to the breadcrumb once something changes.
+- The pager moves through the records of the list page you came from ("3 / 80").
+- **There is no auto-save.** Leaving a record with unsaved changes (breadcrumb, pager, New, or the browser's back button) asks "Discard changes?" first.
+- Hotkeys: Alt+S save, Alt+J discard, Alt+C new, Alt+N / Alt+P next / previous.
+
+## 1. Mark fields editable on the model
+
+Fields are read-only unless opted in:
+
+```ts
+{ name: 'name', type: 'char', searchable: true, editable: true, required: true },
+{ name: 'stage', type: 'selection', editable: true, default: 'new', selection: [/* ... */] },
+{ name: 'notes', type: 'text', editable: true },
+{ name: 'createdAt', type: 'datetime' }, // shown read-only
+```
+
+Options: `editable`, `required`, `default` (value or function) and `maxLength`. See [[Models and Fields]].
+
+## 2. Turn on writing on the server
+
+Add `write` and / or `create` to the list source:
+
+```ts
+defineListSource({
+  model: PartnerModel,
+  collection: Partners,
+  scope: (userId) => (userId ? { ownerId: userId } : null),
+  write: {
+    allowed: (userId, doc) => doc.ownerId === userId,       // optional
+    validate: (values, doc, userId) => { /* throw Meteor.Error to refuse */ },
+  },
+  create: {
+    allowed: (userId) => !!userId,                            // optional
+    defaults: (userId) => ({ ownerId: userId, createdAt: new Date() }), // server-only fields
+  },
+});
+```
+
+This registers methods `ui-next.<model>.write` (`{ id, values }`, changed fields only) and `ui-next.<model>.create` (`{ values }`, returns the new id). The server:
+
+- only touches records inside `scope`, then runs `allowed`;
+- rejects any key that isn't an `editable` field of the model, so secret fields (not on the model) and read-only ones (`createdAt`, `ownerId`) can't be set;
+- type-checks every value (selection values must be in the list, integers whole, numbers finite, text within `maxLength`, dates real dates) and checks `required` fields;
+- refuses a new record that would fall outside `scope`, so set scope fields in `defaults` (they win over client values). Don't make scope fields `editable`.
+
+A `validate` error whose `details` is `JSON.stringify({ fields: ['email'] })` marks those fields red. Reading uses the existing publication, so only declared fields reach the browser.
+
+## 3. Lay out the form
+
+Like an Odoo form arch:
+
+```tsx
+import { Field, FormView, Group, Header, HeaderButton, Notebook, Page, Sheet, StatusBar, Title } from 'ui-next-meteor/client';
+
+<FormView
+  model={PartnerModel}
+  collection={Partners}
+  recordId={id}                         // null for a new record
+  onBack={() => navigate('/contacts')}
+  pager={{ ids: pageIds, onChange: (next) => navigate(`/contacts/${next}`) }}
+  onNew={() => navigate('/contacts/new')}
+  onCreated={(newId) => navigate(`/contacts/${newId}`, { replace: true })}
+  onDirtyChange={(dirty) => { dirtyRef.current = dirty; }}
+>
+  <Header>
+    <HeaderButton action="setCompany" primary invisible={(r) => !!r.isCompany} />
+    <StatusBar field="stage" clickable />
+  </Header>
+  <Sheet>
+    <Title field="name" placeholder="e.g. Brandon Freeman" />
+    <Group>
+      <Group><Field name="company" /><Field name="country" /></Group>
+      <Group><Field name="email" widget="email" /><Field name="phone" widget="phone" /></Group>
+    </Group>
+    <Notebook>
+      <Page title="Sales"><Group><Group title="Sales"><Field name="credit" /></Group></Group></Page>
+      <Page title="Notes"><Field name="notes" /></Page>
+    </Notebook>
+  </Sheet>
+</FormView>
+```
+
+| Part | What it does |
+| --- | --- |
+| `<Group>` | A group of groups makes columns (one column on phones). A group of fields shows label / value rows. `title` adds a separator heading. |
+| `<Field>` | Picks an input from the type: text, textarea, formatted numbers, checkbox, date / datetime, dropdown (or `widget="radio"`). `email`, `phone` and `url` widgets add a link. `invisible`, `readonly` and `required` take a boolean or a function of the current values. |
+| `<StatusBar>` | Shows a selection field as Odoo's chevrons (a dropdown on phones). With `clickable`, a click changes the value like any edit (save to keep it). `visible` limits the stages shown. |
+| `<HeaderButton action="...">` | Runs a model [[action|Actions]] on the saved record. Disabled while there are unsaved changes, so it never runs on stale data. |
+| `<Notebook>` / `<Page>` | Tabs. |
+| `<Title>` | The big name field at the top of the sheet. |
+
+The ⚙ menu next to the breadcrumb lists the model's menu actions (Duplicate, Delete...). After Delete the form calls `onDeleted` (default `onBack`).
+
+`useFormRecord(model, collection, id)` is the state hook underneath, for custom layouts.
+
+## URLs and the back button
+
+`FormView` doesn't depend on a router: it calls your callbacks. See [[Routing]] for wiring it to react-router.

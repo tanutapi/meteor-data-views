@@ -105,4 +105,5 @@ running Meteor in Claude Code cloud sessions.
 | --- | --- |
 | `packages/ui-next-meteor` | The library (TypeScript, built with tsup to `dist/`). |
 | `examples/demo` | Meteor 3.6.2 + React app using the library, with 5,000 seeded contacts. |
+| `docs/wiki` | Source of the [wiki](https://github.com/tanutapi/ui-next-meteor/wiki), published on every push to `main`. |
 | `docs/screenshots` | Screenshots used here and in the wiki. |
