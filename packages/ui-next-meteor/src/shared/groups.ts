@@ -1,5 +1,6 @@
 import { getField, type FieldDef, type ModelDef } from './model';
 import { QueryError, type Domain } from './query';
+import { aggregateAccumulators, rollupAccumulators, type Aggregates } from './aggregates';
 
 /** Key of one group: the field value, `null` for "None", or `YYYY-MM` for dates. */
 export type GroupKey = string | number | boolean | null;
@@ -7,6 +8,8 @@ export type GroupKey = string | number | boolean | null;
 export interface ListGroup {
   key: GroupKey;
   count: number;
+  /** Totals of the model's aggregate fields within this group. */
+  aggregates?: Aggregates;
 }
 
 export interface GroupParams {
@@ -19,6 +22,8 @@ export interface GroupPage {
   groups: ListGroup[];
   /** Number of distinct groups, which may exceed `groups.length`. */
   totalGroups: number;
+  /** Totals over every group (the whole search). */
+  aggregates?: Aggregates;
 }
 
 const GROUPABLE = new Set(['char', 'selection', 'boolean', 'integer', 'date', 'datetime']);
@@ -50,11 +55,12 @@ export function groupPipeline(
     : { $ifNull: [path, null] };
   return [
     { $match: selector },
-    { $group: { _id: key, count: { $sum: 1 } } },
+    { $group: { _id: key, count: { $sum: 1 }, ...aggregateAccumulators(model) } },
     {
       $facet: {
         groups: [{ $sort: { _id: 1 } }, { $limit: limit }],
         total: [{ $count: 'n' }],
+        all: [{ $group: { _id: null, ...rollupAccumulators(model) } }],
       },
     },
   ];

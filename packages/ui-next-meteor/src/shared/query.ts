@@ -40,11 +40,15 @@ export interface ListParams {
   sort?: SortSpec;
   offset?: number;
   limit?: number;
+  /** Also return totals of the model's aggregate fields over the whole search. */
+  aggregates?: boolean;
 }
 
 export interface ListPage {
   total: number;
   ids: string[];
+  /** Present when asked for and the model has aggregate fields. */
+  aggregates?: Record<string, number | null>;
 }
 
 export class QueryError extends Error {

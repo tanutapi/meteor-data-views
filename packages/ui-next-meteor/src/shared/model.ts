@@ -1,4 +1,5 @@
 import { validateActionDefs, type ActionDef } from './actions';
+import { AGGREGATORS, type Aggregator } from './aggregates';
 
 /**
  * A model describes a collection the way an Odoo model does: a technical name
@@ -32,6 +33,11 @@ export interface FieldDef {
   sortable?: boolean;
   /** For `selection` fields: [value, label] pairs. */
   selection?: ReadonlyArray<readonly [string, string]>;
+  /**
+   * Numeric fields only: total shown in group rows and the list footer
+   * (Odoo's `aggregator`). Computed on the server over the whole search.
+   */
+  aggregate?: Aggregator;
 }
 
 export interface ModelDef {
@@ -56,6 +62,14 @@ export function defineModel(model: ModelDef): ModelDef {
     seen.add(field.name);
     if (field.type === 'selection' && !field.selection?.length) {
       throw new Error(`ui-next: selection field "${field.name}" needs a selection list`);
+    }
+    if (field.aggregate !== undefined) {
+      if (!AGGREGATORS.includes(field.aggregate)) {
+        throw new Error(`ui-next: unknown aggregate "${field.aggregate}" on field "${field.name}"`);
+      }
+      if (!['integer', 'float', 'monetary'].includes(field.type)) {
+        throw new Error(`ui-next: field "${field.name}" must be numeric to aggregate`);
+      }
     }
   }
   validateActionDefs(model.name, model.actions);

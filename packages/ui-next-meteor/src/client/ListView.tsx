@@ -1,9 +1,10 @@
-import React, { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Mongo } from 'meteor/mongo';
 import { fieldLabel, getField, type FieldDef, type ModelDef } from '../shared/model';
 import type { Domain, SortSpec } from '../shared/query';
 import { formatValue, isNumericField } from '../shared/format';
 import { groupKeyDomain, groupKeyLabel, type ListGroup } from '../shared/groups';
+import { aggregateDisplayField, type Aggregates } from '../shared/aggregates';
 import { useListSource, type ListSourceState } from './useListSource';
 import { useListGroups } from './useListGroups';
 import { Pager } from './Pager';
@@ -75,6 +76,16 @@ interface Ctx {
   stickyLeft: number[];
   allSelected: boolean;
   refreshKey: unknown;
+  /** Index of the first column with an aggregate, or -1. */
+  firstAggregate: number;
+  /** Level-0 groups report the whole search's totals here, for the footer. */
+  setGroupTotals: (totals: Aggregates | null) => void;
+}
+
+function aggregateText(col: ResolvedColumn, aggregates: Aggregates | null | undefined): string {
+  if (!col.field.aggregate || !aggregates) return '';
+  const value = aggregates[col.field.name];
+  return value === null || value === undefined ? '' : formatValue(aggregateDisplayField(col.field), value);
 }
 
 /** Class and style for a pinned cell; index -1 is the checkbox column. */
@@ -183,6 +194,9 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
   );
 
   const grouped = groupBy.length > 0;
+  const firstAggregate = columns.findIndex((c) => !!c.field.aggregate);
+  const [groupTotals, setGroupTotals] = useState<Aggregates | null>(null);
+  const footerTotals = grouped ? groupTotals : list.aggregates;
   const pageIds = grouped ? [] : list.rows.map((r) => r._id);
   const allOnPage = pageIds.length > 0 && (allSelected || pageIds.every((id) => selected.has(id)));
   const someOnPage = pageIds.some((id) => selected.has(id));
@@ -215,6 +229,8 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
     stickyLeft,
     allSelected,
     refreshKey,
+    firstAggregate,
+    setGroupTotals,
   };
 
   return (
@@ -274,6 +290,21 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
               )
             )}
           </tbody>
+          {firstAggregate !== -1 && (
+            <tfoot>
+              <tr className="uin-list-footer">
+                <td {...stickyProps(stickyLeft, -1, 'uin-list-select')} />
+                {columns.map((col, ci) => {
+                  const pin = stickyProps(stickyLeft, ci, col.numeric ? 'is-numeric' : '');
+                  return (
+                    <td key={col.field.name} className={pin.className} style={pin.style}>
+                      {aggregateText(col, footerTotals)}
+                    </td>
+                  );
+                })}
+              </tr>
+            </tfoot>
+          )}
         </table>
       </div>
     </ListCtx.Provider>
@@ -318,10 +349,14 @@ function Row({ row, level }: { row: any; level: number }) {
 }
 
 function GroupLevel({ domain, level }: { domain: Domain; level: number }) {
-  const { model, groupBy, columns, refreshKey } = useCtx();
+  const { model, groupBy, columns, refreshKey, setGroupTotals } = useCtx();
   const field = groupBy[level];
   const groups = useListGroups(model, { domain, groupBy: field, refreshKey });
   const fieldDef = getField(model, field);
+  const totals = groups.loading ? undefined : groups.aggregates ?? null;
+  useEffect(() => {
+    if (level === 0 && totals !== undefined) setGroupTotals(totals);
+  }, [level, totals, setGroupTotals]);
 
   if (groups.error) {
     return (
@@ -360,8 +395,10 @@ function GroupLevel({ domain, level }: { domain: Domain; level: number }) {
 }
 
 function GroupRow({ group, label, domain, level }: { group: ListGroup; label: string; domain: Domain; level: number }) {
-  const { model, groupBy, columns } = useCtx();
+  const { model, groupBy, columns, firstAggregate } = useCtx();
   const [open, setOpen] = useState(false);
+  // The label spans the checkbox and the columns before the first aggregate.
+  const labelSpan = firstAggregate === -1 ? columns.length + 1 : Math.max(firstAggregate, 1) + 1;
   const childDomain = useMemo(
     () => [...domain, ...groupKeyDomain(model, groupBy[level], group.key)],
     [domain, model, groupBy, level, group.key],
@@ -369,12 +406,17 @@ function GroupRow({ group, label, domain, level }: { group: ListGroup; label: st
   return (
     <>
       <tr className={`uin-list-group${open ? ' is-open' : ''}`} onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        <th colSpan={columns.length + 1}>
+        <th colSpan={labelSpan}>
           <span className="uin-list-group-label" style={{ paddingLeft: level * 16 }}>
             <span className="uin-list-group-caret">{open ? '▾' : '▸'}</span>
             {label} <span className="uin-list-group-count">({group.count.toLocaleString()})</span>
           </span>
         </th>
+        {columns.slice(labelSpan - 1).map((col) => (
+          <td key={col.field.name} className={`uin-list-group-aggregate${col.numeric ? ' is-numeric' : ''}`}>
+            {aggregateText(col, group.aggregates)}
+          </td>
+        ))}
       </tr>
       {open &&
         (level + 1 < groupBy.length ? (
@@ -388,7 +430,7 @@ function GroupRow({ group, label, domain, level }: { group: ListGroup; label: st
 
 function GroupRecords({ domain, level }: { domain: Domain; level: number }) {
   const { model, collection, sort, groupLimit, columns, refreshKey } = useCtx();
-  const list = useListSource(model, collection, { domain, sort, limit: groupLimit, refreshKey });
+  const list = useListSource(model, collection, { domain, sort, limit: groupLimit, refreshKey, aggregates: false });
   return (
     <>
       {list.rows.map((row) => (

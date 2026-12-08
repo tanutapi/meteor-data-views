@@ -3,6 +3,7 @@ import { Meteor } from 'meteor/meteor';
 import type { Mongo } from 'meteor/mongo';
 import { useSubscribe, useTracker } from 'meteor/react-meteor-data';
 import type { ModelDef } from '../shared/model';
+import { aggregateFields, type Aggregates } from '../shared/aggregates';
 import {
   listMethodName,
   listPublicationName,
@@ -20,12 +21,19 @@ export interface UseListSourceOptions {
   enabled?: boolean;
   /** Change this value to reload the current page, e.g. after an action. */
   refreshKey?: unknown;
+  /**
+   * Load totals of the model's aggregate fields for the whole search (list
+   * footer). Fetched once per search, not on every page. Default true.
+   */
+  aggregates?: boolean;
 }
 
 export interface ListSourceState<T> {
   /** Rows on the current page, in server order. Deleted rows drop out live. */
   rows: T[];
   total: number;
+  /** Totals over the whole search, for fields with `aggregate`. */
+  aggregates: Aggregates | null;
   offset: number;
   limit: number;
   /** True while the method or subscription is loading. */
@@ -46,7 +54,7 @@ export interface ListSourceState<T> {
 export function useListSource<T extends { _id: string }>(
   model: ModelDef,
   collection: Mongo.Collection<T>,
-  { domain = [], sort = [], limit = 80, enabled = true, refreshKey }: UseListSourceOptions = {},
+  { domain = [], sort = [], limit = 80, enabled = true, refreshKey, aggregates: withAggregates = true }: UseListSourceOptions = {},
 ): ListSourceState<T> {
   const queryKey = JSON.stringify([domain, sort, limit]);
   const [offset, setOffsetState] = useState(0);
@@ -55,6 +63,10 @@ export function useListSource<T extends { _id: string }>(
   const [error, setError] = useState<Meteor.Error | Error | null>(null);
   const [nonce, setNonce] = useState(0);
   const requestId = useRef(0);
+  const [aggregates, setAggregates] = useState<Aggregates | null>(null);
+  // The search the current totals belong to: [query, nonce, refreshKey].
+  const aggregatesFor = useRef<unknown[] | null>(null);
+  const wantsAggregates = withAggregates && aggregateFields(model).length > 0;
 
   // Back to page 1 whenever the query changes.
   const lastKey = useRef(queryKey);
@@ -73,16 +85,32 @@ export function useListSource<T extends { _id: string }>(
       return;
     }
     setCalling(true);
-    Meteor.callAsync(listMethodName(model), { domain, sort, offset: effectiveOffset, limit })
+    const aggKey = [JSON.stringify([domain]), nonce, refreshKey];
+    const prev = aggregatesFor.current;
+    const needAggregates =
+      wantsAggregates && !(prev && prev[0] === aggKey[0] && prev[1] === aggKey[1] && Object.is(prev[2], aggKey[2]));
+    Meteor.callAsync(listMethodName(model), {
+      domain,
+      sort,
+      offset: effectiveOffset,
+      limit,
+      ...(needAggregates ? { aggregates: true } : {}),
+    })
       .then((result: ListPage) => {
         if (id !== requestId.current) return; // a newer request superseded this one
         setPage(result);
         setError(null);
+        if (needAggregates) {
+          aggregatesFor.current = aggKey;
+          setAggregates(result.aggregates ?? null);
+        }
       })
       .catch((e: Meteor.Error | Error) => {
         if (id !== requestId.current) return;
         setPage({ total: 0, ids: [] });
         setError(e);
+        aggregatesFor.current = null;
+        setAggregates(null);
       })
       .finally(() => {
         if (id === requestId.current) setCalling(false);
@@ -109,6 +137,7 @@ export function useListSource<T extends { _id: string }>(
     () => ({
       rows,
       total: page.total,
+      aggregates,
       offset: effectiveOffset,
       limit,
       loading: calling || subLoading,
@@ -120,6 +149,6 @@ export function useListSource<T extends { _id: string }>(
       previous: () => setOffset(Math.max(0, effectiveOffset - limit)),
       refresh: () => setNonce((n) => n + 1),
     }),
-    [rows, page.total, effectiveOffset, limit, calling, subLoading, error, setOffset],
+    [rows, page.total, aggregates, effectiveOffset, limit, calling, subLoading, error, setOffset],
   );
 }

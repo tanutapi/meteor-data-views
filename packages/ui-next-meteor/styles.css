@@ -571,6 +571,30 @@
   background: var(--uin-group-hover);
 }
 
+.uin-list-group .uin-list-group-aggregate {
+  background: var(--uin-group-bg);
+  font-weight: 600;
+}
+
+.uin-list-group:hover .uin-list-group-aggregate {
+  background: var(--uin-group-hover);
+}
+
+/* Footer totals stay visible at the bottom of the scroll area. */
+.uin-list-table tfoot td {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--uin-bg);
+  border-top: 1px solid var(--uin-border);
+  border-bottom: 0;
+  font-weight: 600;
+}
+
+.uin-list-table tfoot td.is-sticky {
+  z-index: 3;
+}
+
 .uin-list-group-label {
   position: sticky;
   left: 8px;

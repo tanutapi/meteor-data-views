@@ -16,6 +16,7 @@ import {
   type ListParams,
 } from '../shared/query';
 import { groupPipeline, type GroupPage, type GroupParams } from '../shared/groups';
+import { aggregateAccumulators, aggregateFields, readAggregates } from '../shared/aggregates';
 import { checkActionHandlers, isActionTarget, type ActionResult, type ActionTarget } from '../shared/actions';
 
 type Selector = Record<string, unknown>;
@@ -67,6 +68,7 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
   const { model, collection, scope = defaultScope, maxLimit = 200, actions = {} } = options;
   checkActionHandlers(model.name, model.actions, actions);
   const projection = modelProjection(model);
+  const hasAggregates = aggregateFields(model).length > 0;
 
   const withScope = (scopeSelector: Selector, selector: Selector): Selector => {
     const parts = [scopeSelector, selector].filter((s) => Object.keys(s).length > 0);
@@ -92,13 +94,22 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
       const { offset, limit } = normalizePaging(params.offset, params.limit, maxLimit);
       const full = withScope(scopeSelector, selector);
 
-      const [total, docs] = await Promise.all([
+      const wantAggregates = params.aggregates === true && hasAggregates;
+      const [total, docs, totals] = await Promise.all([
         collection.find(full as Mongo.Selector<T>).countAsync(),
         collection
           .find(full as Mongo.Selector<T>, { sort, skip: offset, limit, fields: { _id: 1 } } as any)
           .fetchAsync(),
+        wantAggregates
+          ? collection
+              .rawCollection()
+              .aggregate([{ $match: full }, { $group: { _id: null, ...aggregateAccumulators(model) } }])
+              .toArray()
+          : Promise.resolve(null),
       ]);
-      return { total, ids: docs.map((d) => d._id) };
+      const page: ListPage = { total, ids: docs.map((d) => d._id) };
+      if (totals) page.aggregates = readAggregates(model, totals[0] as Record<string, unknown> | undefined);
+      return page;
     },
   });
 
@@ -117,12 +128,18 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
         throw e;
       }
       const [result] = (await collection.rawCollection().aggregate(pipeline).toArray()) as Array<{
-        groups: Array<{ _id: GroupPage['groups'][number]['key']; count: number }>;
+        groups: Array<{ _id: GroupPage['groups'][number]['key']; count: number } & Record<string, unknown>>;
         total: Array<{ n: number }>;
+        all: Array<Record<string, unknown>>;
       }>;
       return {
-        groups: (result?.groups ?? []).map((g) => ({ key: g._id, count: g.count })),
+        groups: (result?.groups ?? []).map((g) => ({
+          key: g._id,
+          count: g.count,
+          ...(hasAggregates ? { aggregates: readAggregates(model, g) } : {}),
+        })),
         totalGroups: result?.total[0]?.n ?? 0,
+        ...(hasAggregates ? { aggregates: readAggregates(model, result?.all[0]) } : {}),
       };
     },
   });
