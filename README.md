@@ -347,7 +347,21 @@ _Screenshots rendered in a browser with sample data._
 
 The attribute also works on any container, to theme just part of a page. Every color is a
 `--uin-*` variable (`--uin-bg`, `--uin-text`, `--uin-primary`, `--uin-page-bg`, ...), so a
-brand theme is a few overrides. The demo has an Auto / Light / Dark switch next to the pager.
+brand theme is a few overrides.
+
+To switch it from JavaScript:
+
+```ts
+import { getTheme, restoreTheme, setTheme } from 'ui-next-meteor/client';
+
+restoreTheme('auto');                    // at startup: the saved choice, else 'auto'
+setTheme('dark', { remember: true });    // switch and save it in localStorage
+setTheme('light', { target: someDiv });  // theme just one container
+getTheme();                              // 'light' | 'dark' | 'auto'
+```
+
+The demo has no theme button for now. Switch it from the browser console with
+`uinSetTheme('dark')` (or `'light'`, `'auto'`); the choice is remembered.
 
 **Phones** (under 768px, `SMALL_SCREEN_QUERY`): the control panel becomes two rows (title or
 selection bar with the pager, then a full-width search); the title hides while rows are

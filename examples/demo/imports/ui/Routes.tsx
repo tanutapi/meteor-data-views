@@ -23,7 +23,7 @@ import {
   Title,
 } from 'ui-next-meteor/client';
 import { PartnerModel, Partners } from '/imports/api/partners';
-import { ContactsList, ThemeToggle } from './App';
+import { ContactsList } from './App';
 
 // Routes: /contacts (list), /contacts/new and /contacts/:id (form).
 export const router = createBrowserRouter([
@@ -96,7 +96,6 @@ function ContactForm() {
           reloadList();
           navigate('/contacts');
         }}
-        extra={<ThemeToggle />}
       >
         <Header>
           <HeaderButton action="setCompany" primary invisible={(r) => !!r.isCompany} />
