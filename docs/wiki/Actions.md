@@ -43,6 +43,8 @@ Like Odoo's wizards, an action can ask for values before it runs. Declare `param
 },
 ```
 
+Params can also be `many2one` (needs `relation`; the server checks the id against the relation's scope) or `tags` (optional `relation` for suggestions), e.g. `{ name: 'groups', type: 'tags', relation: 'groups', required: true }` for "Add to groups".
+
 The dialog shows `confirm` (if any) above one input per param. `widget: 'password'` hides what is typed. `minLength`, `maxLength`, `required` and `sameAs` (must equal another param) are checked in the dialog, then again on the server by the same code, and the handler gets the clean values as `ctx.params`. Unknown keys are refused. If the server refuses (e.g. a password policy in your handler), the error shows in the dialog and what was typed stays. The package never logs or stores param values, but they travel as Meteor method arguments: if your app uses an APM or method logger (e.g. Monti APM), filter the action method's `params` there so passwords aren't recorded.
 
 The package never logs, stores or publishes param values; don't log them in your handler either.

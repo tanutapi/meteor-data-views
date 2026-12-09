@@ -39,8 +39,12 @@ export interface ActionDef {
   invisible?: (values: RecordValues) => boolean;
 }
 
-/** One input of an action's dialog. Scalar field types only. */
-export interface ActionParam extends Pick<FieldDef, 'name' | 'type' | 'label' | 'selection' | 'required' | 'maxLength' | 'default'> {
+/**
+ * One input of an action's dialog: a scalar type, or `many2one` / `tags` with a
+ * `relation` (a picker; the server checks many2one ids against the relation).
+ */
+export interface ActionParam
+  extends Pick<FieldDef, 'name' | 'type' | 'label' | 'selection' | 'required' | 'maxLength' | 'maxItems' | 'relation' | 'default'> {
   /** Shortest text accepted (`char` and `text`). */
   minLength?: number;
   /** Must equal another param, e.g. a "Confirm password" input. */
@@ -52,7 +56,7 @@ export interface ActionParam extends Pick<FieldDef, 'name' | 'type' | 'label' | 
   help?: string;
 }
 
-const PARAM_TYPES = new Set(['char', 'text', 'integer', 'float', 'monetary', 'boolean', 'date', 'datetime', 'selection']);
+const PARAM_TYPES = new Set(['char', 'text', 'integer', 'float', 'monetary', 'boolean', 'date', 'datetime', 'selection', 'many2one', 'tags']);
 const PARAM_NAME = /^[A-Za-z][\w]{0,63}$/;
 
 /** What an action runs on: explicit ids, or every record matching a search ("Select all"). */
@@ -88,6 +92,12 @@ function validateActionParams(modelName: string, action: ActionDef): void {
     if (names.has(p.name)) throw new Error(`meteor-data-views: duplicate param "${p.name}" in ${where}`);
     names.add(p.name);
     if (!PARAM_TYPES.has(p.type)) throw new Error(`meteor-data-views: param "${p.name}" in ${where} can't be of type ${p.type}`);
+    if (p.type === 'many2one' && !p.relation) {
+      throw new Error(`meteor-data-views: many2one param "${p.name}" in ${where} needs a relation`);
+    }
+    if (p.relation !== undefined && p.type !== 'many2one' && p.type !== 'tags') {
+      throw new Error(`meteor-data-views: only many2one and tags params take a relation ("${p.name}" in ${where})`);
+    }
     if (p.type === 'selection' && !p.selection?.length) {
       throw new Error(`meteor-data-views: selection param "${p.name}" in ${where} needs a selection list`);
     }

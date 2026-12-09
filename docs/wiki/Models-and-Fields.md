@@ -95,6 +95,37 @@ Filter on whether a value exists without ever sending it to the browser, e.g. us
 
 A presence-only field is left out of the publication, accepts only the `set` and `not set` operators (the server refuses `=`, `ilike` and the rest, so the value can't be guessed through searches), and can't be editable, sortable, grouped, aggregated, virtual or required. Don't put it in list columns or forms: it has no value on the client.
 
+## Search-only fields
+
+Filter on something that isn't stored on the record, such as "has qualification X" or "has role Y" for users, like Odoo's computed fields with a `search` method. Declare the field on the model and give the server a `search` handler that turns each condition into a selector on this collection:
+
+```ts
+// shared model
+{ name: 'qualification', type: 'char', label: 'Qualification', searchable: true, searchOnly: true },
+{ name: 'role', type: 'selection', label: 'Role', searchable: true, searchOnly: true,
+  selection: [['adminuser', 'Admin'], ['trainee', 'Trainee']] },
+
+// server
+defineListSource({
+  model: UsersModel,
+  collection: Meteor.users,
+  search: {
+    async qualification({ op, value }) {
+      if (op !== '=') throw new Meteor.Error('mdv.bad-query', 'Pick one qualification code');
+      const ids = await Qualifications.rawCollection().distinct('idUser', { code: value, active: true, until: { $gte: new Date() } });
+      return { _id: { $in: ids } };
+    },
+    async role({ op, value }) {
+      const roles = op === 'in' ? value : [value];
+      const ids = await Meteor.roleAssignment.rawCollection().distinct('user._id', { 'role._id': { $in: roles } });
+      return op === '!=' || op === 'not in' ? { _id: { $nin: ids } } : { _id: { $in: ids } };
+    },
+  },
+});
+```
+
+The handler gets the operator and the value already checked against the field's type (a list for `in` / `not in`), and the user id. It runs on every search, count, group, live list and "Select all" action that uses the field; the selector is ANDed with `scope` as usual. A search-only field is never published and can't be editable, sortable, grouped, aggregated, virtual or required. `defineListSource` refuses to start if a search-only field has no handler. Live lists only notice changes to this collection, not to the one the handler reads.
+
 ## Virtual fields
 
 A field whose value isn't stored at its name, e.g. the first email of a Meteor user:
