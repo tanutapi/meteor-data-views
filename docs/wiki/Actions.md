@@ -134,3 +134,61 @@ const list = useListSource(PartnerModel, Partners, { domain: search.domain, sort
 Screens can add browser-only actions with `extraActions={[{ name, label, run(target, count, params) }]}`. With `noSelection: true` a browser action doesn't act on records (e.g. "Batch register" or "Import"): it shows in a ⚙ menu while nothing is selected, like Odoo's cog next to the list title, and its `run` gets `{ ids: [] }`. It can still have `params` and `confirm`. In grouped lists, rows ticked inside open groups work the same way ("Select all" is off).
 
 On phones, button actions move into the ⚙ menu and the menu opens as a bottom sheet. See [[Theming and Phones]].
+
+## Downloading files (CSV, Excel)
+
+Return `download` from a handler. Text files go as they are; for a binary file such as .xlsx, send the bytes base64-encoded and set `base64: true`:
+
+```ts
+// server
+import * as XLSX from 'xlsx';
+
+exportXlsx: {
+  maxRecords: 20000,
+  allowed: (userId) => isAdmin(userId),
+  async run({ ids }) {
+    const rows = await Partners.find({ _id: { $in: ids } }, { fields: { name: 1, email: 1 } }).fetchAsync();
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.map(({ name, email }) => ({ name, email }))), 'Contacts');
+    return {
+      message: `Exported ${rows.length.toLocaleString()} contacts.`,
+      download: {
+        filename: 'contacts.xlsx',
+        content: XLSX.write(wb, { type: 'base64', bookType: 'xlsx' }),
+        mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        base64: true,
+      },
+      reload: false,
+    };
+  },
+},
+```
+
+The whole file travels in the method result, so keep `maxRecords` at a size the server and browser handle comfortably (tens of thousands of rows is fine for a few columns).
+
+## Actions without a selection
+
+Some actions don't act on chosen records, like Odoo's "Import records" or "Export All" in the cog next to the list title. Give `SelectionActions` browser actions with `noSelection: true`: while no row is ticked, a ⚙ menu shows just those; once rows are ticked it switches to the normal actions (without them).
+
+```tsx
+const extraActions = [
+  {
+    name: 'export_all', label: 'Export all', icon: 'download', noSelection: true,
+    // Every record matching the current search, through the server action above.
+    run: async () => {
+      const result = await runServerAction(PartnerModel, 'exportXlsx', { domain: search.domain });
+      const d = result.download;
+      if (d) downloadFile(d.filename, d.content, d.mimeType, d.base64);
+      return { message: result.message, reload: false };
+    },
+  },
+  {
+    name: 'batch_register', label: 'Batch register', icon: 'user', noSelection: true,
+    run: () => { openMyDialog(); return { reload: false }; },
+  },
+];
+
+<SelectionActions model={PartnerModel} selection={selection} total={list.total} domain={search.domain} extraActions={extraActions} />
+```
+
+`run` gets `{ ids: [] }` and a count of 0. `params` and `confirm` work as for other actions. A server action called with `{ domain }` goes through the same checks as "Select all": `scope`, `allowed` and `maxRecords` (over it, the user sees "At most N records per action").
