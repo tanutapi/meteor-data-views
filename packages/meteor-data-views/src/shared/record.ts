@@ -76,6 +76,10 @@ export function checkFieldValue(field: FieldDef, value: unknown): unknown {
     case 'selection':
       if (typeof value !== 'string' || !field.selection!.some(([v]) => v === value)) return bad('unknown value');
       return value;
+    case 'image':
+      // A file id from the app's upload; the app's write handler checks the file.
+      if (typeof value !== 'string' || value === '' || value.length > 200) return bad('expected an uploaded image');
+      return value;
     case 'many2one':
       // Whether the id exists (and may be picked) is checked by the server's relation.
       if (typeof value !== 'string' || value === '' || value.length > 200) return bad('expected a record');

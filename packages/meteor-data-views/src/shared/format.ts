@@ -16,6 +16,9 @@ export function formatValue(field: FieldDef, value: unknown): string {
       return value ? 'Yes' : 'No';
     case 'selection':
       return field.selection?.find(([v]) => v === value)?.[1] ?? String(value);
+    case 'image':
+      // A file id means nothing to read; lists can show a thumbnail with a column `render`.
+      return '';
     case 'tags':
       return Array.isArray(value) ? value.filter((t) => t !== null && t !== '').join(', ') : String(value);
     case 'date':

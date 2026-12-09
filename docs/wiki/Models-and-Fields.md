@@ -22,7 +22,7 @@ export const PartnerModel = defineModel({
 
 ## Field types
 
-`char`, `text`, `integer`, `float`, `monetary`, `boolean`, `date`, `datetime`, `selection`, `many2one`, `tags`.
+`char`, `text`, `integer`, `float`, `monetary`, `boolean`, `date`, `datetime`, `selection`, `many2one`, `tags`, `image`.
 
 ### many2one
 
@@ -48,6 +48,27 @@ The relation adds methods `mdv.rel.<name>.search` and `mdv.rel.<name>.labels`, w
 ### tags
 
 A list of strings edited as chips (Enter or comma adds, × removes). The server trims values, drops empties and duplicates, and checks `maxLength` per tag (default 100) and `maxItems` (default 200). With `relation`, the input suggests the relation's labels as you type. Search with `ilike` matches any tag. `set` means at least one non-empty tag.
+
+### image
+
+An uploaded picture, stored as a file id (a string). The package doesn't store files: the form's `<Field>` takes an `image` adapter that uploads with your own file storage and says where to load an id from:
+
+```tsx
+const pictureAdapter = {
+  accept: 'image/jpeg,image/png,image/webp',
+  maxBytes: 2 * 1024 * 1024,
+  upload: (file) => new Promise((resolve, reject) => {
+    const up = ProfilePictures.insert({ file, chunkSize: 'dynamic' }, false);
+    up.on('end', (err, fileObj) => (err ? reject(err) : resolve(fileObj._id)));
+    up.start();
+  }),
+  src: (id) => ProfilePictures.findOne(id)?.link() ?? null,
+};
+
+<Field name="profile.idFile" label="Picture" image={pictureAdapter} />
+```
+
+The widget shows a preview with Upload (Replace) and Remove. Uploading only sets the field; the record changes when the form is saved, so check the file in `write.handler` (it exists, it is an image, the user uploaded it). A discarded upload leaves an unused file for your app to clean up. `accept` and `maxBytes` are checked in the browser before uploading; check them on the upload server too. Image fields can't be searchable or sortable, and list cells are empty unless the column has a `render`.
 
 ## Virtual fields
 

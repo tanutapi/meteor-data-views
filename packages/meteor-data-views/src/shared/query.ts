@@ -82,6 +82,7 @@ function coerceScalar(field: FieldDef, value: unknown): unknown {
     case 'tags':
       if (typeof value !== 'string') throw new QueryError(`${field.name}: expected a string`);
       return value;
+    case 'image':
     case 'many2one':
       if (typeof value !== 'string' || value === '' || value.length > 200) throw new QueryError(`${field.name}: expected a record id`);
       return value;

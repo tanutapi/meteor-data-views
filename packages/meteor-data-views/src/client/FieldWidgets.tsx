@@ -2,8 +2,10 @@ import React, { useEffect, useState } from 'react';
 import type { FieldDef } from '../shared/model';
 import { formatValue } from '../shared/format';
 import { Many2oneInput, RelationLabel, TagsInput, TagsView } from './relation';
+import { ImageInput, type ImageAdapter } from './ImageInput';
 
-export type FieldWidgetName = 'email' | 'phone' | 'url' | 'radio';
+/** `password` hides what is typed (for action params; a form shows dots when read-only). */
+export type FieldWidgetName = 'email' | 'phone' | 'url' | 'radio' | 'password';
 
 export interface FieldWidgetProps {
   id: string;
@@ -17,6 +19,8 @@ export interface FieldWidgetProps {
   onChange: (value: unknown) => void;
   /** The input holds text that isn't a valid value yet (e.g. "12a" in a number). */
   onInputError: (bad: boolean) => void;
+  /** `image` fields: uploads files and gives their URLs. */
+  image?: ImageAdapter;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -56,7 +60,18 @@ export function FieldWidget(props: FieldWidgetProps) {
   const { id, field, value, readonly, required, invalid, widget, placeholder, onChange } = props;
   const cls = `mdv-input${invalid ? ' is-invalid' : ''}`;
 
+  if (field.type === 'image') {
+    return <ImageInput id={id} value={value} adapter={props.image} readonly={readonly} invalid={invalid} onChange={onChange} />;
+  }
+
   if (readonly) {
+    if (widget === 'password') {
+      return (
+        <span id={id} className="mdv-field-readonly">
+          {value ? '••••••••' : ''}
+        </span>
+      );
+    }
     if (field.type === 'many2one') {
       return (
         <span id={id} className="mdv-field-readonly">
@@ -187,7 +202,18 @@ export function FieldWidget(props: FieldWidgetProps) {
         <span className="mdv-input-wrap">
           <input
             id={id}
-            type={widget === 'email' ? 'email' : widget === 'phone' ? 'tel' : widget === 'url' ? 'url' : 'text'}
+            type={
+              widget === 'email'
+                ? 'email'
+                : widget === 'phone'
+                  ? 'tel'
+                  : widget === 'url'
+                    ? 'url'
+                    : widget === 'password'
+                      ? 'password'
+                      : 'text'
+            }
+            autoComplete={widget === 'password' ? 'new-password' : undefined}
             className={cls}
             value={text}
             placeholder={placeholder}

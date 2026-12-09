@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defineModel } from './model';
-import { checkActionHandlers, confirmText, groupActions, isActionTarget } from './actions';
+import { checkActionHandlers, checkActionParams, confirmText, defaultParams, groupActions, isActionTarget, validateActionDefs } from './actions';
+import { RecordError } from './record';
 
 const base = { name: 'res.partner', fields: [{ name: 'name', type: 'char' as const }] };
 
@@ -38,5 +39,65 @@ describe('model actions', () => {
     expect(isActionTarget({ domain: [] })).toBe(true);
     expect(isActionTarget({ $where: 'x' })).toBe(false);
     expect(isActionTarget(null)).toBe(false);
+  });
+});
+
+describe('action params', () => {
+  const wizard = {
+    name: 'change_password',
+    label: 'Change password',
+    params: [
+      { name: 'password', type: 'char', label: 'New password', required: true, minLength: 8, maxLength: 64, widget: 'password' },
+      { name: 'confirm', type: 'char', label: 'Confirm', required: true, sameAs: 'password', widget: 'password' },
+      { name: 'notify', type: 'boolean', label: 'Notify' },
+    ],
+  } as const;
+
+  it('accepts valid params and fills booleans', () => {
+    expect(checkActionParams(wizard, { password: 'secret123', confirm: 'secret123' })).toEqual({
+      password: 'secret123',
+      confirm: 'secret123',
+      notify: false,
+    });
+  });
+
+  it('reports required, too short and mismatched values', () => {
+    const errs = (raw: unknown) => {
+      try {
+        checkActionParams(wizard, raw);
+      } catch (e) {
+        return (e as RecordError).errors.map((x) => x.field);
+      }
+      return [];
+    };
+    expect(errs({})).toEqual(['password', 'confirm']);
+    expect(errs({ password: 'short', confirm: 'short' })).toEqual(['password']);
+    expect(errs({ password: 'secret123', confirm: 'secret124' })).toEqual(['confirm']);
+    expect(errs({ password: 'x'.repeat(65), confirm: 'x'.repeat(65) })).toEqual(['password']);
+  });
+
+  it('refuses unknown keys and non-objects', () => {
+    expect(() => checkActionParams(wizard, { password: 'secret123', confirm: 'secret123', admin: true })).toThrow(/unknown param/);
+    expect(() => checkActionParams(wizard, 'x')).toThrow(RecordError);
+    expect(() => checkActionParams(wizard, { password: 12345678, confirm: 12345678 })).toThrow(RecordError);
+  });
+
+  it('treats actions without params as taking none', () => {
+    expect(checkActionParams({}, undefined)).toEqual({});
+    expect(() => checkActionParams({}, { x: 1 })).toThrow(/unknown param/);
+  });
+
+  it('validates param declarations', () => {
+    const bad = (params: unknown) => () => validateActionDefs('m', [{ name: 'a', label: 'A', params } as any]);
+    expect(bad([{ name: 'p', type: 'tags' }])).toThrow(/can't be of type/);
+    expect(bad([{ name: 'p', type: 'char' }, { name: 'p', type: 'char' }])).toThrow(/duplicate param/);
+    expect(bad([{ name: 'p.q', type: 'char' }])).toThrow(/invalid param name/);
+    expect(bad([{ name: 'p', type: 'selection' }])).toThrow(/selection list/);
+    expect(bad([{ name: 'p', type: 'char', sameAs: 'nope' }])).toThrow(/unknown sameAs/);
+    expect(bad([{ name: 'p', type: 'char' }])).not.toThrow();
+  });
+
+  it('gives defaults', () => {
+    expect(defaultParams({ params: [{ name: 'a', type: 'integer', default: 3 }, { name: 'b', type: 'char' }] })).toEqual({ a: 3 });
   });
 });

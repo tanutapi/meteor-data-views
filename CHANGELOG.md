@@ -4,6 +4,11 @@ All notable changes to `@tanutapi/meteor-data-views`. Entries marked **Requires 
 
 ## Unreleased
 
+- New: actions with input (wizards). `params` on an action declares inputs (with a `password` widget, `minLength`, `sameAs`) shown in the action's dialog, checked in the browser and on the server, and passed to the handler as `ctx.params`. Errors from the server show in the dialog. Works from the list's selection and the form's ⚙ menu.
+- New: `invisible(values)` on an action hides it in the form's ⚙ menu and on `<HeaderButton>` for records where it doesn't apply.
+- New: `image` fields store a file id; `<Field image={adapter}>` uploads through your app's file storage and previews the picture, with Upload / Replace / Remove.
+- New: `<Ribbon>` in a form's `<Sheet>`, a diagonal band in the top-right corner (e.g. red "Archived").
+- Change: the form view now fills its container's height (`height: 100%`), so with a sized container only the sheet scrolls.
 - New: `many2one` fields with `defineRelation` on the server: label shown in lists and forms, a searchable picker in the form, group-by, and a server check that the picked id is inside the relation's scope.
 - New: `tags` fields (string lists as chips), with optional suggestions from a relation. List cells show at most 3 chips on one line and a "+N" chip for the rest.
 - New: virtual fields (`virtual: { from, get }`) for values not stored at their own name, such as a user's first email. Editable ones are saved by `write.handler` / `create.handler`.

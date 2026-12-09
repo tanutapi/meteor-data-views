@@ -27,6 +27,8 @@ export { useListSelection, type ListSelection } from './useListSelection';
 export {
   SelectionActions,
   runServerAction,
+  errorText,
+  needsDialog,
   downloadFile,
   type SelectionActionsProps,
   type ClientAction,
@@ -41,6 +43,7 @@ export {
   HeaderButton,
   StatusBar,
   Sheet,
+  Ribbon,
   Title,
   Group,
   Field,
@@ -57,7 +60,10 @@ export {
   type GroupProps,
   type FieldProps,
   type PageProps,
+  type RibbonProps,
   type DiscardChangesDialogProps,
 } from './FormView';
 export { FieldWidget, parseNumberInput, toDateInput, toDateTimeInput, type FieldWidgetName, type FieldWidgetProps } from './FieldWidgets';
 export { setTheme, getTheme, restoreTheme, THEME_STORAGE_KEY, type MdvTheme, type SetThemeOptions } from './theme';
+export { ActionDialog, type ActionDialogProps } from './ActionDialog';
+export { ImageInput, type ImageAdapter, type ImageInputProps } from './ImageInput';
