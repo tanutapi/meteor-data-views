@@ -110,6 +110,10 @@ running Meteor in Claude Code cloud sessions.
 | [Theming and Phones](https://github.com/tanutapi/meteor-data-views/wiki/Theming-and-Phones) | Dark mode, `setTheme`, CSS variables, phone layout |
 | [Development](https://github.com/tanutapi/meteor-data-views/wiki/Development) | Building, testing and running the demo |
 
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
+
 ## Repository layout
 
 | Path | What it is |

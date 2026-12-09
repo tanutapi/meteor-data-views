@@ -42,7 +42,7 @@ const list = useListSource(PartnerModel, Partners, {
   sort: [{ field: 'name', dir: 'asc' }],
   limit: 80,
   enabled: true,      // false skips loading, e.g. while the list is grouped
-  refreshKey,         // change it to reload, e.g. after an action or search.refreshKey
+  refreshKey,         // change it to reload, e.g. after an action
   aggregates: true,   // footer totals for aggregate fields, once per search (default true)
   live: 'auto',       // optional: true / 'auto' / 'notify', see [[Live Lists]]
 });

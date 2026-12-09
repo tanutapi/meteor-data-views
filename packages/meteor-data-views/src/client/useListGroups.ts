@@ -3,6 +3,7 @@ import { Meteor } from 'meteor/meteor';
 import type { ModelDef } from '../shared/model';
 import { groupsMethodName, type Domain } from '../shared/query';
 import type { GroupPage } from '../shared/groups';
+import { useReloadKey } from './searchRun';
 
 export interface ListGroupsState extends GroupPage {
   loading: boolean;
@@ -28,6 +29,7 @@ export function useListGroups(
   },
 ): ListGroupsState {
   const key = JSON.stringify([domain, groupBy, limit]);
+  const reloadKey = useReloadKey(refreshKey, domain);
   const [state, setState] = useState<ListGroupsState>({ groups: [], totalGroups: 0, loading: true, error: null });
   const requestId = useRef(0);
   const lastLive = useRef(liveVersion);
@@ -45,7 +47,7 @@ export function useListGroups(
         if (id === requestId.current) setState({ groups: [], totalGroups: 0, loading: false, error });
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [model.name, key, refreshKey, liveVersion]);
+  }, [model.name, key, reloadKey, liveVersion]);
 
   return state;
 }
