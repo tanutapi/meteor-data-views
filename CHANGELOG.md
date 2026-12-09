@@ -2,7 +2,7 @@
 
 All notable changes to `@tanutapi/meteor-data-views`. Entries marked **Requires app change** only take effect after you change your app code.
 
-## Unreleased
+## 0.8.0
 
 - New: actions with input (wizards). `params` on an action declares inputs (with a `password` widget, `minLength`, `sameAs`) shown in the action's dialog, checked in the browser and on the server, and passed to the handler as `ctx.params`. Errors from the server show in the dialog. Works from the list's selection and the form's ⚙ menu.
 - New: `invisible(values)` on an action hides it in the form's ⚙ menu and on `<HeaderButton>` for records where it doesn't apply.
