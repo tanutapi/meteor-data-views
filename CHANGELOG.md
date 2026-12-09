@@ -28,6 +28,10 @@ All notable changes to `@tanutapi/meteor-data-views`. Entries marked **Requires 
 - New: `getPath`, `expandPaths` and `isValidFieldPath` are exported from the shared entry point.
 - Security: `mdv.<model>.write` refuses a change that would move the record outside `scope` (e.g. an editable many2one `companyId` set to another company). It checks before saving with Minimongo's matcher, or after saving (undoing the change) for scopes the matcher can't run. A `write.handler` change that leaves `scope` now makes the method throw, like `create.handler` (the handler's change is kept).
 - Security: the default create checks `scope` before inserting, so an out-of-scope record is never inserted and removed again.
+- Security: `write.handler` and `create.handler` only run when the values match `scope` (tested like the default save, virtual fields aside). **Requires app change** if a `create.handler` adds scope fields itself: give them in `create.defaults` instead.
+- Security: the default write also re-checks `scope` in the database after saving and undoes the change if it fails, which covers scopes Minimongo reads differently from Mongo and two saves at once.
+- Security: `defineListSource` validates the model like `defineModel`, so a model object built without it can't skip those rules.
+- Publishing: workflow actions are pinned to commit SHAs, and a release only publishes when its tag is on `main`.
 
 ## 0.7.0
 

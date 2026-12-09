@@ -177,4 +177,6 @@ Paths can't hold array indexes (`emails.0.address`), and one field can't be the 
 
 Group-by fields must be `searchable` and of type `char`, `selection`, `boolean`, `integer`, `date` or `datetime`.
 
-Don't make the fields used by `scope` (such as `ownerId`) editable. Set them on the server in `create.defaults` instead.
+Don't make the fields used by `scope` (such as `ownerId`) editable. Set them on the server in `create.defaults` instead. This matters for `create.handler` too: the values plus `defaults` must match `scope` before the handler runs, so a handler that adds `ownerId` itself is refused.
+
+Always build models with `defineModel`. `defineListSource` runs the same checks again, so a model object made without it fails at startup instead of slipping past rules such as "presence-only fields can't be editable".

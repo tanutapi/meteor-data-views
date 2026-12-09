@@ -1,7 +1,7 @@
 import { Meteor } from 'meteor/meteor';
 import { check, Match } from 'meteor/check';
 import type { Mongo } from 'meteor/mongo';
-import type { ModelDef } from '../shared/model';
+import { defineModel, type ModelDef } from '../shared/model';
 import {
   domainToSelector,
   searchOnlyConditions,
@@ -113,8 +113,9 @@ export interface WriteOptions<T extends { _id: string }> {
    * Saves the record yourself instead of the default `$set`, e.g. to call an
    * existing method that keeps an audit trail. Runs after the scope, `allowed`,
    * type, required and `validate` checks, with the clean changed values (keys are
-   * field names, possibly dotted; `null` clears a field). Throw a Meteor.Error to
-   * refuse; its reason is shown to the user.
+   * field names, possibly dotted; `null` clears a field). The changed record
+   * must still match `scope`: it is tested before the handler runs and again
+   * after. Throw a Meteor.Error to refuse; its reason is shown to the user.
    */
   handler?: (values: RecordValues, doc: T, userId: string | null) => void | Promise<void>;
 }
@@ -130,8 +131,10 @@ export interface CreateOptions {
   /**
    * Creates the record yourself instead of the default insert (e.g. through
    * `Accounts.createUser`) and returns its id. Gets the checked values merged
-   * with `defaults`, keys as field names (possibly dotted). The new record must
-   * still match `scope`: if it doesn't, the method throws, but the handler's
+   * with `defaults`, keys as field names (possibly dotted). Those values must
+   * match `scope` before the handler runs, so give scope fields such as
+   * `companyId` in `defaults`, not in the handler. The saved record is checked
+   * again after: if it is out of scope the method throws, but the handler's
    * record is left in place.
    */
   handler?: (values: RecordValues, userId: string | null) => string | Promise<string>;
@@ -196,6 +199,10 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
     );
   }
   const { model, collection, scope = defaultScope, maxLimit = 200, actions = {}, write, create, live, search = {} } = options;
+  // Re-check the model here too, in case it wasn't built with defineModel: the
+  // rules it enforces (valid paths, presence-only fields not editable, ...) are
+  // what keep the methods below safe.
+  defineModel(model);
   for (const f of model.fields) {
     if (f.searchOnly && typeof search[f.name] !== 'function') {
       throw new Error(`meteor-data-views: search-only field "${f.name}" of model ${model.name} has no \`search\` handler`);
@@ -388,6 +395,11 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
     if (errors.length) toMeteorError(new RecordError(errors));
   };
 
+  // Values a scope check can test: virtual fields aren't stored at their name.
+  const virtualNames = new Set(model.fields.filter((f) => f.virtual).map((f) => f.name));
+  const storedValues = (values: RecordValues): RecordValues =>
+    Object.fromEntries(Object.entries(values).filter(([k]) => !virtualNames.has(k)));
+
   // Editable virtual fields aren't stored at their name, so only app code can save them.
   const editableVirtual = model.fields.filter((f) => f.virtual && f.editable).map((f) => f.name);
   if (editableVirtual.length && write && !write.handler) {
@@ -440,25 +452,29 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
         const scoped = withScope(scopeSelector, { _id: params.id }) as Mongo.Selector<T>;
         const stillVisible = async () =>
           !!(await collection.findOneAsync(scoped, { fields: { _id: 1 } } as any));
+        // The saved record must still match `scope`, or a user could move it out of
+        // their reach, e.g. into another company by changing an editable companyId.
+        // Test the change before saving it, for the default save and for write.handler.
+        const before = (await collection.findOneAsync(scoped)) as Record<string, unknown> | undefined;
+        if (!before) throw new Meteor.Error('mdv.not-found', 'This record does not exist or you cannot read it');
+        const matcher = scopeMatcher(scopeSelector);
+        if (matcher && !matcher.documentMatches(withPathsSet(before, storedValues(values))).result) {
+          throw new Meteor.Error('mdv.forbidden', OUT_OF_SCOPE);
+        }
         if (write.handler) {
           await write.handler(values, doc, this.userId);
           // The handler saved it its own way; like create.handler, its change is left in place.
           if (!(await stillVisible())) throw new Meteor.Error('mdv.forbidden', OUT_OF_SCOPE);
           return;
         }
-        // The saved record must still match `scope`, or a user could move it out of
-        // their reach, e.g. into another company by changing an editable companyId.
-        const before = (await collection.findOneAsync(scoped)) as Record<string, unknown> | undefined;
-        if (!before) throw new Meteor.Error('mdv.not-found', 'This record does not exist or you cannot read it');
-        const matcher = scopeMatcher(scopeSelector);
-        if (matcher && !matcher.documentMatches(withPathsSet(before, values)).result) {
-          throw new Meteor.Error('mdv.forbidden', OUT_OF_SCOPE);
-        }
         // Dotted keys (`profile.name`) set one embedded field and keep its siblings.
         const n = await collection.updateAsync(scoped, { $set: values } as any);
         if (!n) throw new Meteor.Error('mdv.not-found', 'This record does not exist or you cannot read it');
-        if (!matcher && !(await stillVisible())) {
-          // No matcher for this scope: undo the change, then refuse it.
+        // Check the saved record in the database as well: Minimongo may read a scope
+        // differently from Mongo, and two writes at once can each pass the check above
+        // but not together.
+        if (!(await stillVisible())) {
+          // Undo this change, then refuse it.
           const $set: Record<string, unknown> = {};
           const $unset: Record<string, ''> = {};
           for (const k of Object.keys(values)) {
@@ -504,17 +520,17 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
         await create.validate?.(values, this.userId);
         const serverValues = (await create.defaults?.(this.userId)) ?? {};
         const merged = { ...values, ...serverValues };
+        // Refuse before saving, so an out-of-scope record never exists, even briefly.
+        // With create.handler, scope fields must come from the values or `defaults`.
+        const matcher = scopeMatcher(scopeSelector);
+        if (matcher && !matcher.documentMatches(expandPaths(storedValues(merged))).result) {
+          throw new Meteor.Error('mdv.forbidden', 'The new record would be outside what you can read');
+        }
         let id: string;
         if (create.handler) {
           id = await create.handler(merged, this.userId);
         } else {
-          const newDoc = expandPaths(merged);
-          // Refuse before inserting, so an out-of-scope record never exists, even briefly.
-          const matcher = scopeMatcher(scopeSelector);
-          if (matcher && !matcher.documentMatches(newDoc).result) {
-            throw new Meteor.Error('mdv.forbidden', 'The new record would be outside what you can read');
-          }
-          id = await collection.insertAsync(newDoc as any);
+          id = await collection.insertAsync(expandPaths(merged) as any);
         }
         if (typeof id !== 'string' || !id) throw new Meteor.Error('mdv.create-failed', 'The record was not created');
         const visible = await collection.findOneAsync(
