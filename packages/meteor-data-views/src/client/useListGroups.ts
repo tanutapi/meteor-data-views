@@ -17,15 +17,26 @@ export function useListGroups(
     groupBy,
     limit = 80,
     refreshKey,
-  }: { domain?: Domain; groupBy: string; limit?: number; refreshKey?: unknown },
+    liveVersion = null,
+  }: {
+    domain?: Domain;
+    groupBy: string;
+    limit?: number;
+    refreshKey?: unknown;
+    /** Reloads quietly (keeping the groups on screen) when it changes; see `useListSource`. */
+    liveVersion?: number | null;
+  },
 ): ListGroupsState {
   const key = JSON.stringify([domain, groupBy, limit]);
   const [state, setState] = useState<ListGroupsState>({ groups: [], totalGroups: 0, loading: true, error: null });
   const requestId = useRef(0);
+  const lastLive = useRef(liveVersion);
 
   useEffect(() => {
     const id = ++requestId.current;
-    setState((s) => ({ ...s, loading: true }));
+    const quiet = lastLive.current !== liveVersion;
+    lastLive.current = liveVersion;
+    if (!quiet) setState((s) => ({ ...s, loading: true }));
     Meteor.callAsync(groupsMethodName(model), { domain, groupBy, limit })
       .then((page: GroupPage) => {
         if (id === requestId.current) setState({ ...page, loading: false, error: null });
@@ -34,7 +45,7 @@ export function useListGroups(
         if (id === requestId.current) setState({ groups: [], totalGroups: 0, loading: false, error });
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [model.name, key, refreshKey]);
+  }, [model.name, key, refreshKey, liveVersion]);
 
   return state;
 }

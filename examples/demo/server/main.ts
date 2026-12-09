@@ -27,6 +27,8 @@ defineListSource({
   // A real app would return e.g. { ownerId: userId }, or null to deny.
   scope: () => ({ ownerId: 'demo' }),
   actions: partnerActions,
+  // Lists with `live` set stay current while records change (see useListSource).
+  live: true,
   // Form view: edit and create contacts. Only `editable` fields of the model can be
   // written; internalNotes and ownerId can't be read or set from the client.
   write: {

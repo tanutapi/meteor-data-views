@@ -18,6 +18,10 @@ import { partnerSearch } from '/imports/api/partnerSearch';
 // Contacts list, Odoo style: control panel (title, selection actions, search, pager)
 // above a list view. Clicking a row opens /contacts/:id; the list stays mounted
 // under the form so its search, page and scroll survive the round trip.
+// Live mode: ?live=notify shows a Reload pill instead, ?live=off turns it off.
+const liveParam = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('live') : null;
+const liveMode = liveParam === 'off' ? false : liveParam === 'notify' ? 'notify' : 'auto';
+
 export function ContactsList({
   onPageIds,
   refreshKey: outerRefreshKey = 0,
@@ -42,6 +46,7 @@ export function ContactsList({
     limit,
     enabled: !grouped, // grouped lists load per group instead
     refreshKey: `${refreshKey}.${outerRefreshKey}`,
+    live: liveMode,
   });
   const pageIds = list.rows.map((r) => r._id);
   const pageKey = pageIds.join(',');
