@@ -40,5 +40,5 @@ export async function seedPartners(count = 5000) {
     });
   }
   await Partners.rawCollection().insertMany(docs as any[]);
-  console.log(`[ui-next demo] seeded ${count} partners`);
+  console.log(`[demo] seeded ${count} partners`);
 }

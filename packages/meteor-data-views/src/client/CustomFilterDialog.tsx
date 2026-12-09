@@ -56,25 +56,25 @@ export function CustomFilterDialog({ model, onApply, onClose }: CustomFilterDial
   };
 
   return (
-    <div className="uin-modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="mdv-modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <form
-        className="uin-modal uin-custom-filter"
+        className="mdv-modal mdv-custom-filter"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="uin-custom-filter-title"
+        aria-labelledby="mdv-custom-filter-title"
         onSubmit={apply}
       >
-        <header className="uin-modal-header">
-          <h4 id="uin-custom-filter-title">Add Custom Filter</h4>
-          <button type="button" className="uin-modal-close" aria-label="Close" onClick={onClose}>
+        <header className="mdv-modal-header">
+          <h4 id="mdv-custom-filter-title">Add Custom Filter</h4>
+          <button type="button" className="mdv-modal-close" aria-label="Close" onClick={onClose}>
             ×
           </button>
         </header>
-        <div className="uin-modal-body">
+        <div className="mdv-modal-body">
           {rules.length > 1 && (
-            <p className="uin-custom-filter-match">
+            <p className="mdv-custom-filter-match">
               Match{' '}
-              <select className="uin-input" value={match} onChange={(e) => setMatch(e.target.value as CustomMatch)}>
+              <select className="mdv-input" value={match} onChange={(e) => setMatch(e.target.value as CustomMatch)}>
                 <option value="all">all</option>
                 <option value="any">any</option>
               </select>{' '}
@@ -86,9 +86,9 @@ export function CustomFilterDialog({ model, onApply, onClose }: CustomFilterDial
             const ops = field ? customOperators(field) : [];
             const op = ops.find((o) => o.op === rule.op);
             return (
-              <div key={i} className="uin-custom-filter-rule">
+              <div key={i} className="mdv-custom-filter-rule">
                 <select
-                  className="uin-input"
+                  className="mdv-input"
                   aria-label="Field"
                   value={rule.field}
                   onChange={(e) => changeField(i, e.target.value)}
@@ -100,7 +100,7 @@ export function CustomFilterDialog({ model, onApply, onClose }: CustomFilterDial
                   ))}
                 </select>
                 <select
-                  className="uin-input"
+                  className="mdv-input"
                   aria-label="Operator"
                   value={rule.op}
                   onChange={(e) => update(i, { op: e.target.value as CustomRule['op'] })}
@@ -114,11 +114,11 @@ export function CustomFilterDialog({ model, onApply, onClose }: CustomFilterDial
                 {field && op && !op.noValue ? (
                   <RuleValue model={model} rule={rule} onChange={(value) => update(i, { value })} />
                 ) : (
-                  <span className="uin-custom-filter-novalue" />
+                  <span className="mdv-custom-filter-novalue" />
                 )}
                 <button
                   type="button"
-                  className="uin-custom-filter-remove"
+                  className="mdv-custom-filter-remove"
                   aria-label="Remove rule"
                   onClick={() => setRules((rs) => rs.filter((_, j) => j !== i))}
                 >
@@ -129,7 +129,7 @@ export function CustomFilterDialog({ model, onApply, onClose }: CustomFilterDial
           })}
           <button
             type="button"
-            className="uin-link"
+            className="mdv-link"
             onClick={() => {
               const r = defaultRule(model, rules[rules.length - 1]?.field);
               if (r) setRules((rs) => [...rs, r]);
@@ -138,18 +138,18 @@ export function CustomFilterDialog({ model, onApply, onClose }: CustomFilterDial
             + New Rule
           </button>
           {errors.length > 0 && (
-            <ul className="uin-custom-filter-errors" role="alert">
+            <ul className="mdv-custom-filter-errors" role="alert">
               {errors.map((e, i) => (
                 <li key={i}>{e}</li>
               ))}
             </ul>
           )}
         </div>
-        <footer className="uin-modal-footer">
-          <button type="submit" className="uin-btn uin-btn-primary" disabled={rules.length === 0}>
+        <footer className="mdv-modal-footer">
+          <button type="submit" className="mdv-btn mdv-btn-primary" disabled={rules.length === 0}>
             Add
           </button>
-          <button type="button" className="uin-btn" onClick={onClose}>
+          <button type="button" className="mdv-btn" onClick={onClose}>
             Discard
           </button>
         </footer>
@@ -173,7 +173,7 @@ function RuleValue({
     case 'boolean':
       return (
         <select
-          className="uin-input"
+          className="mdv-input"
           aria-label="Value"
           value={rule.value === false ? 'false' : 'true'}
           onChange={(e) => onChange(e.target.value === 'true')}
@@ -185,7 +185,7 @@ function RuleValue({
     case 'selection':
       return (
         <select
-          className="uin-input"
+          className="mdv-input"
           aria-label="Value"
           value={String(rule.value ?? '')}
           onChange={(e) => onChange(e.target.value)}
@@ -201,7 +201,7 @@ function RuleValue({
     case 'datetime':
       return (
         <input
-          className="uin-input"
+          className="mdv-input"
           type="date"
           aria-label="Value"
           value={String(rule.value ?? '')}
@@ -213,7 +213,7 @@ function RuleValue({
     case 'monetary':
       return (
         <input
-          className="uin-input"
+          className="mdv-input"
           inputMode="decimal"
           aria-label="Value"
           value={String(rule.value ?? '')}
@@ -223,7 +223,7 @@ function RuleValue({
     default:
       return (
         <input
-          className="uin-input"
+          className="mdv-input"
           aria-label="Value"
           value={String(rule.value ?? '')}
           onChange={(e) => onChange(e.target.value)}

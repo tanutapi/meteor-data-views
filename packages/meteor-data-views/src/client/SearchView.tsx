@@ -143,29 +143,29 @@ export function SearchView({
   const showSuggestions = focused && suggestions.length > 0;
 
   return (
-    <div ref={rootRef} className={`uin-searchview${className ? ` ${className}` : ''}`}>
-      <div className="uin-searchview-bar">
-        <div className="uin-searchview-input-wrap" onClick={() => inputRef.current?.focus()}>
-          <span className="uin-searchview-icon">{Icon.search}</span>
+    <div ref={rootRef} className={`mdv-searchview${className ? ` ${className}` : ''}`}>
+      <div className="mdv-searchview-bar">
+        <div className="mdv-searchview-input-wrap" onClick={() => inputRef.current?.focus()}>
+          <span className="mdv-searchview-icon">{Icon.search}</span>
           {facets.map((facet, i) => {
             const { title, values } = describeFacet(model, spec, facet);
             const icon = facet.type === 'filter' || facet.type === 'custom' ? Icon.filter : facet.type === 'groupBy' ? Icon.layers : null;
             return (
-              <span key={i} className={`uin-facet uin-facet-${facet.type}`}>
-                <span className="uin-facet-title" title={title}>
+              <span key={i} className={`mdv-facet mdv-facet-${facet.type}`}>
+                <span className="mdv-facet-title" title={title}>
                   {icon ?? title}
                 </span>
-                <span className="uin-facet-values">
+                <span className="mdv-facet-values">
                   {values.map((v, j) => (
                     <React.Fragment key={j}>
-                      {j > 0 && <em className="uin-facet-sep">{facet.type === 'groupBy' ? ' > ' : ' or '}</em>}
+                      {j > 0 && <em className="mdv-facet-sep">{facet.type === 'groupBy' ? ' > ' : ' or '}</em>}
                       {v}
                     </React.Fragment>
                   ))}
                 </span>
                 <button
                   type="button"
-                  className="uin-facet-remove"
+                  className="mdv-facet-remove"
                   aria-label={`Remove ${title}`}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -179,7 +179,7 @@ export function SearchView({
           })}
           <input
             ref={inputRef}
-            className="uin-searchview-input"
+            className="mdv-searchview-input"
             value={text}
             placeholder={facets.length ? '' : placeholder}
             onChange={(e) => {
@@ -197,7 +197,7 @@ export function SearchView({
         </div>
         <button
           type="button"
-          className={`uin-searchview-toggle${panelOpen ? ' is-open' : ''}`}
+          className={`mdv-searchview-toggle${panelOpen ? ' is-open' : ''}`}
           aria-label="Toggle search panel"
           aria-expanded={panelOpen}
           onClick={() => setPanelOpen((o) => !o)}
@@ -207,7 +207,7 @@ export function SearchView({
       </div>
 
       {showSuggestions && (
-        <ul id={listId} role="listbox" className="uin-dropdown uin-autocomplete">
+        <ul id={listId} role="listbox" className="mdv-dropdown mdv-autocomplete">
           {suggestions.map((s, i) => (
             <li
               key={`${s.field}-${String(s.value.value)}`}
@@ -227,9 +227,9 @@ export function SearchView({
       )}
 
       {panelOpen && (
-        <div className="uin-dropdown uin-searchpanel">
+        <div className="mdv-dropdown mdv-searchpanel">
           {(groups.length > 0 || canCustom) && (
-            <div className="uin-searchpanel-col uin-searchpanel-filters">
+            <div className="mdv-searchpanel-col mdv-searchpanel-filters">
               <h6>
                 {Icon.filter} Filters
               </h6>
@@ -241,23 +241,23 @@ export function SearchView({
                       <React.Fragment key={f.name}>
                         <button
                           type="button"
-                          className={`uin-searchpanel-item uin-searchpanel-date${
+                          className={`mdv-searchpanel-item mdv-searchpanel-date${
                             selectedDateOptions(facets, f.name).length ? ' is-checked' : ''
                           }${openDate === f.name ? ' is-open' : ''}`}
                           aria-expanded={openDate === f.name}
                           onClick={() => setOpenDate((o) => (o === f.name ? null : f.name))}
                         >
                           {f.label}
-                          <span className="uin-searchpanel-caret">{Icon.caret}</span>
+                          <span className="mdv-searchpanel-caret">{Icon.caret}</span>
                         </button>
                         {openDate === f.name && (
-                          <div className="uin-searchpanel-options" role="group" aria-label={f.label}>
+                          <div className="mdv-searchpanel-options" role="group" aria-label={f.label}>
                             {dateOptions.map((o, i) => (
                               <React.Fragment key={o.id}>
                                 {i > 0 && dateOptions[i - 1].kind !== o.kind && <hr />}
                                 <button
                                   type="button"
-                                  className={`uin-searchpanel-item uin-searchpanel-option${
+                                  className={`mdv-searchpanel-item mdv-searchpanel-option${
                                     isDateOptionActive(facets, f.name, o.id) ? ' is-checked' : ''
                                   }`}
                                   onClick={() => search.toggleDateOption(f.name, o.id)}
@@ -273,7 +273,7 @@ export function SearchView({
                       <button
                         type="button"
                         key={f.name}
-                        className={`uin-searchpanel-item${isFilterActive(facets, f.name) ? ' is-checked' : ''}`}
+                        className={`mdv-searchpanel-item${isFilterActive(facets, f.name) ? ' is-checked' : ''}`}
                         onClick={() => search.toggleFilter(f.name)}
                       >
                         {f.label}
@@ -285,7 +285,7 @@ export function SearchView({
               {canCustom && (
                 <>
                   {groups.length > 0 && <hr />}
-                  <button type="button" className="uin-searchpanel-item" onClick={() => setCustomOpen(true)}>
+                  <button type="button" className="mdv-searchpanel-item" onClick={() => setCustomOpen(true)}>
                     Add Custom Filter
                   </button>
                 </>
@@ -293,7 +293,7 @@ export function SearchView({
             </div>
           )}
           {(spec.groupBy?.length ?? 0) > 0 && (
-            <div className="uin-searchpanel-col uin-searchpanel-groupby">
+            <div className="mdv-searchpanel-col mdv-searchpanel-groupby">
               <h6>
                 {Icon.layers} Group By
               </h6>
@@ -303,7 +303,7 @@ export function SearchView({
                   <button
                     type="button"
                     key={g.field}
-                    className={`uin-searchpanel-item${isGroupByActive(facets, g.field) ? ' is-checked' : ''}`}
+                    className={`mdv-searchpanel-item${isGroupByActive(facets, g.field) ? ' is-checked' : ''}`}
                     onClick={() => search.toggleGroupBy(g.field)}
                   >
                     {g.label ?? (field ? fieldLabel(field) : g.field)}
@@ -355,24 +355,24 @@ function FavoritesColumn({ favorites, canSave }: { favorites: SearchFavorites; c
   };
 
   return (
-    <div className="uin-searchpanel-col uin-searchpanel-favorites">
+    <div className="mdv-searchpanel-col mdv-searchpanel-favorites">
       <h6>
         {Icon.star} Favorites
       </h6>
       {favorites.favorites.map((f) => (
-        <div key={f._id} className="uin-searchpanel-fav">
+        <div key={f._id} className="mdv-searchpanel-fav">
           <button
             type="button"
-            className={`uin-searchpanel-item${favorites.active?._id === f._id ? ' is-checked' : ''}`}
+            className={`mdv-searchpanel-item${favorites.active?._id === f._id ? ' is-checked' : ''}`}
             onClick={() => favorites.apply(f)}
             title={f.isDefault ? `${f.name} (default)` : f.name}
           >
             {f.name}
-            {f.isDefault && <span className="uin-searchpanel-default"> (default)</span>}
+            {f.isDefault && <span className="mdv-searchpanel-default"> (default)</span>}
           </button>
           <button
             type="button"
-            className="uin-searchpanel-fav-remove"
+            className="mdv-searchpanel-fav-remove"
             aria-label={`Delete favorite ${f.name}`}
             onClick={() => setToDelete(f)}
           >
@@ -381,24 +381,24 @@ function FavoritesColumn({ favorites, canSave }: { favorites: SearchFavorites; c
         </div>
       ))}
       {favorites.error && !favorites.favorites.length && (
-        <p className="uin-searchpanel-note">{favorites.error.message}</p>
+        <p className="mdv-searchpanel-note">{favorites.error.message}</p>
       )}
       {favorites.favorites.length > 0 && <hr />}
       {!saving ? (
         <button
           type="button"
-          className="uin-searchpanel-item uin-searchpanel-expand"
+          className="mdv-searchpanel-item mdv-searchpanel-expand"
           onClick={() => setSaving(true)}
           disabled={!canSave}
           title={canSave ? undefined : 'Add a filter or group first'}
         >
           Save current search
-          <span className="uin-searchpanel-caret">{Icon.caret}</span>
+          <span className="mdv-searchpanel-caret">{Icon.caret}</span>
         </button>
       ) : (
-        <form className="uin-searchpanel-save" onSubmit={submit}>
+        <form className="mdv-searchpanel-save" onSubmit={submit}>
           <input
-            className="uin-input"
+            className="mdv-input"
             autoFocus
             placeholder="Name of the search"
             value={name}
@@ -406,12 +406,12 @@ function FavoritesColumn({ favorites, canSave }: { favorites: SearchFavorites; c
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), setSaving(false))}
           />
-          <label className="uin-searchpanel-check">
+          <label className="mdv-searchpanel-check">
             <input type="checkbox" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} />
             Default filter
           </label>
-          {message && <p className="uin-searchpanel-note is-error">{message}</p>}
-          <button type="submit" className="uin-btn uin-btn-primary" disabled={!name.trim() || busy}>
+          {message && <p className="mdv-searchpanel-note is-error">{message}</p>}
+          <button type="submit" className="mdv-btn mdv-btn-primary" disabled={!name.trim() || busy}>
             Save
           </button>
         </form>

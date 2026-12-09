@@ -6,7 +6,7 @@ import { isGroupable } from './groups';
  * subscription, `{ _id: key, v: number }`. `v` goes up each time the records
  * matching the subscription's domain change in a way that can move the list.
  */
-export const LIVE_SIGNAL_COLLECTION = 'ui-next.liveSignals';
+export const LIVE_SIGNAL_COLLECTION = 'mdv.liveSignals';
 
 /** How a live list reacts to a signal. */
 export type LiveMode = 'auto' | 'notify';
@@ -26,7 +26,7 @@ export interface LiveSignal {
 }
 
 export function livePublicationName(model: ModelDef) {
-  return `ui-next.${model.name}.live`;
+  return `mdv.${model.name}.live`;
 }
 
 /** `true` / `'auto'` → auto, `'notify'` → notify, anything falsy → off. */

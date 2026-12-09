@@ -119,7 +119,7 @@ export function SelectionActions({
   };
 
   const toastEl = toast && (
-    <div className={`uin-toast${toast.error ? ' is-error' : ''}`} role="status">
+    <div className={`mdv-toast${toast.error ? ' is-error' : ''}`} role="status">
       {toast.text}
     </div>
   );
@@ -127,8 +127,8 @@ export function SelectionActions({
   if (selection.isEmpty) return toastEl || null;
 
   return (
-    <div className="uin-selection">
-      <span className="uin-selection-box">
+    <div className="mdv-selection">
+      <span className="mdv-selection-box">
         {selection.allSelected ? (
           <span>
             All <b>{fmt.format(total)}</b> selected
@@ -141,14 +141,14 @@ export function SelectionActions({
         {showSelectAll && (
           <button
             type="button"
-            className="uin-selection-all"
+            className="mdv-selection-all"
             title="Select all records matching the search"
             onClick={selection.selectAll}
           >
             {small ? 'All' : <>{ACTION_ICONS.arrow} Select all {fmt.format(total)}</>}
           </button>
         )}
-        <button type="button" className="uin-selection-clear" title="Unselect all" onClick={selection.clear}>
+        <button type="button" className="mdv-selection-clear" title="Unselect all" onClick={selection.clear}>
           {ACTION_ICONS.close}
         </button>
       </span>
@@ -157,7 +157,7 @@ export function SelectionActions({
         <button
           key={a.name}
           type="button"
-          className={`uin-btn${a.danger ? ' uin-btn-danger-outline' : ''}`}
+          className={`mdv-btn${a.danger ? ' mdv-btn-danger-outline' : ''}`}
           disabled={busy}
           onClick={() => start(a)}
         >
@@ -166,10 +166,10 @@ export function SelectionActions({
       ))}
 
       {menu.length > 0 && (
-        <div className="uin-actions" ref={menuRef}>
+        <div className="mdv-actions" ref={menuRef}>
           <button
             type="button"
-            className={`uin-btn${menuOpen ? ' is-open' : ''}`}
+            className={`mdv-btn${menuOpen ? ' is-open' : ''}`}
             aria-label="Actions"
             aria-haspopup="menu"
             aria-expanded={menuOpen}
@@ -180,19 +180,19 @@ export function SelectionActions({
             {!small && ' Actions'}
           </button>
           {menuOpen && (
-            <div className="uin-dropdown uin-actions-menu" role="menu">
+            <div className="mdv-dropdown mdv-actions-menu" role="menu">
               {menu.map((group, gi) => (
                 <React.Fragment key={gi}>
-                  {gi > 0 && <div role="separator" className="uin-dropdown-divider" />}
+                  {gi > 0 && <div role="separator" className="mdv-dropdown-divider" />}
                   {group.map((a) => (
                     <button
                       key={a.name}
                       type="button"
                       role="menuitem"
-                      className={`uin-dropdown-item${a.danger ? ' is-danger' : ''}`}
+                      className={`mdv-dropdown-item${a.danger ? ' is-danger' : ''}`}
                       onClick={() => start(a)}
                     >
-                      <span className="uin-dropdown-item-icon">{a.icon && ACTION_ICONS[a.icon]}</span>
+                      <span className="mdv-dropdown-item-icon">{a.icon && ACTION_ICONS[a.icon]}</span>
                       {a.label}
                     </button>
                   ))}

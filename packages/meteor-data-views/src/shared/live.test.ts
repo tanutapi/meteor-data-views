@@ -16,7 +16,7 @@ const model = defineModel({
 
 describe('live helpers', () => {
   it('names the publication after the model', () => {
-    expect(livePublicationName(model)).toBe('ui-next.res.partner.live');
+    expect(livePublicationName(model)).toBe('mdv.res.partner.live');
   });
 
   it('watches only fields that can move rows or totals', () => {

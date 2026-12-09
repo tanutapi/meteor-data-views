@@ -16,7 +16,7 @@ Meteor.startup(async () => {
 // error's details marks it red in the form.
 function checkEmail(values: Record<string, unknown>) {
   if (typeof values.email === 'string' && values.email && !/^[^@\s]+@[^@\s]+$/.test(values.email)) {
-    throw new Meteor.Error('ui-next.invalid', 'Email: not a valid address', JSON.stringify({ fields: ['email'] }));
+    throw new Meteor.Error('mdv.invalid', 'Email: not a valid address', JSON.stringify({ fields: ['email'] }));
   }
 }
 

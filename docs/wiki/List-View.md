@@ -68,7 +68,7 @@ Row checkboxes plus a select-all for the current page. Pass `selection` to contr
 
 ## Grouping
 
-With `groupBy`, the list shows one row per group with its record count (method `ui-next.<model>.groups`, a Mongo aggregation). Groups open on click and can nest several levels. An open group loads its records with the same ids-then-subscribe approach and has its own pager.
+With `groupBy`, the list shows one row per group with its record count (method `mdv.<model>.groups`, a Mongo aggregation). Groups open on click and can nest several levels. An open group loads its records with the same ids-then-subscribe approach and has its own pager.
 
 Group-by fields must be `searchable` and of type `char`, `selection`, `boolean`, `integer`, `date` or `datetime`. Dates group by month (UTC). At most `maxLimit` groups are listed per level.
 

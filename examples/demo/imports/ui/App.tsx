@@ -57,7 +57,7 @@ export function ContactsList({
       <ControlPanel
         title={
           <span className="demo-title">
-            <button type="button" className="uin-btn uin-btn-primary" onClick={() => navigate('/contacts/new')}>
+            <button type="button" className="mdv-btn mdv-btn-primary" onClick={() => navigate('/contacts/new')}>
               New
             </button>
             {PartnerModel.label}

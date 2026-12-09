@@ -65,25 +65,25 @@ export function defineModel(model: ModelDef): ModelDef {
   const seen = new Set<string>();
   for (const field of model.fields) {
     if (!field.name || field.name.startsWith('$')) {
-      throw new Error(`ui-next: invalid field name "${field.name}" in model ${model.name}`);
+      throw new Error(`meteor-data-views: invalid field name "${field.name}" in model ${model.name}`);
     }
     if (seen.has(field.name)) {
-      throw new Error(`ui-next: duplicate field "${field.name}" in model ${model.name}`);
+      throw new Error(`meteor-data-views: duplicate field "${field.name}" in model ${model.name}`);
     }
     seen.add(field.name);
     if (field.type === 'selection' && !field.selection?.length) {
-      throw new Error(`ui-next: selection field "${field.name}" needs a selection list`);
+      throw new Error(`meteor-data-views: selection field "${field.name}" needs a selection list`);
     }
     if (field.aggregate !== undefined) {
       if (!AGGREGATORS.includes(field.aggregate)) {
-        throw new Error(`ui-next: unknown aggregate "${field.aggregate}" on field "${field.name}"`);
+        throw new Error(`meteor-data-views: unknown aggregate "${field.aggregate}" on field "${field.name}"`);
       }
       if (!['integer', 'float', 'monetary'].includes(field.type)) {
-        throw new Error(`ui-next: field "${field.name}" must be numeric to aggregate`);
+        throw new Error(`meteor-data-views: field "${field.name}" must be numeric to aggregate`);
       }
     }
     if (field.name === '_id' && field.editable) {
-      throw new Error(`ui-next: _id can't be editable in model ${model.name}`);
+      throw new Error(`meteor-data-views: _id can't be editable in model ${model.name}`);
     }
   }
   validateActionDefs(model.name, model.actions);

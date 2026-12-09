@@ -9,7 +9,7 @@ interface FavoriteDoc extends Favorite {
 }
 
 export interface SearchFavoritesOptions {
-  /** Where favorites are stored. Default: a `ui_next_favorites` collection. */
+  /** Where favorites are stored. Default: a `mdv_favorites` collection. */
   collection?: Mongo.Collection<any>;
   /**
    * Who owns the favorites of this caller. Default: the logged-in user, and
@@ -25,9 +25,9 @@ let registered = false;
  * sees and changes only their own favorites. Call once on the server.
  */
 export function defineSearchFavorites(options: SearchFavoritesOptions = {}) {
-  if (registered) throw new Error('ui-next: defineSearchFavorites() was already called');
+  if (registered) throw new Error('meteor-data-views: defineSearchFavorites() was already called');
   registered = true;
-  const collection: Mongo.Collection<FavoriteDoc> = options.collection ?? new Mongo.Collection<FavoriteDoc>('ui_next_favorites');
+  const collection: Mongo.Collection<FavoriteDoc> = options.collection ?? new Mongo.Collection<FavoriteDoc>('mdv_favorites');
   const owner = options.owner ?? ((userId: string | null) => userId);
 
   Meteor.startup(async () => {
@@ -36,7 +36,7 @@ export function defineSearchFavorites(options: SearchFavoritesOptions = {}) {
 
   const ownerOf = async (userId: string | null) => {
     const id = await owner(userId);
-    if (!id) throw new Meteor.Error('ui-next.forbidden', 'Log in to use favorites');
+    if (!id) throw new Meteor.Error('mdv.forbidden', 'Log in to use favorites');
     return id;
   };
 
@@ -67,7 +67,7 @@ export function defineSearchFavorites(options: SearchFavoritesOptions = {}) {
       const ownerId = await ownerOf(this.userId);
       const name = params.name.trim();
       if (!name || name.length > FAVORITE_LIMITS.name) {
-        throw new Meteor.Error('ui-next.bad-favorite', `Name must be 1 to ${FAVORITE_LIMITS.name} characters`);
+        throw new Meteor.Error('mdv.bad-favorite', `Name must be 1 to ${FAVORITE_LIMITS.name} characters`);
       }
       const model = params.model;
       const key = params.key ?? 'default';
@@ -75,7 +75,7 @@ export function defineSearchFavorites(options: SearchFavoritesOptions = {}) {
 
       const existing = await collection.findOneAsync({ ownerId, model, key, name });
       if (!existing && (await collection.find({ ownerId, model, key }).countAsync()) >= FAVORITE_LIMITS.perList) {
-        throw new Meteor.Error('ui-next.bad-favorite', `At most ${FAVORITE_LIMITS.perList} favorites per list`);
+        throw new Meteor.Error('mdv.bad-favorite', `At most ${FAVORITE_LIMITS.perList} favorites per list`);
       }
       if (isDefault) {
         await collection.updateAsync({ ownerId, model, key, isDefault: true }, { $set: { isDefault: false } }, { multi: true });

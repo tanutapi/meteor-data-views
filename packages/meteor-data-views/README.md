@@ -40,7 +40,7 @@ Needs Meteor 3 and React 18 or later.
 | `@tanutapi/meteor-data-views` | Shared: `defineModel`, field helpers, domain, sort and search types. |
 | `@tanutapi/meteor-data-views/client` | React hooks and components (`useListSource`, `useSearch`, `<SearchView>`, `<ListView>`, `<FormView>`, ...). |
 | `@tanutapi/meteor-data-views/server` | `defineListSource`, `defineSearchFavorites`. |
-| `@tanutapi/meteor-data-views/styles.css` | The stylesheet, themed with `--uin-*` CSS variables. |
+| `@tanutapi/meteor-data-views/styles.css` | The stylesheet, themed with `--mdv-*` CSS variables. |
 
 ## Quick start
 

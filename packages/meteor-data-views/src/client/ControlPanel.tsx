@@ -15,14 +15,14 @@ export interface ControlPanelProps {
 /** Odoo's control panel: title and actions left, search in the middle, pager right. */
 export function ControlPanel({ title, actions, search, pager, className }: ControlPanelProps) {
   return (
-    <div className={`uin-control-panel${className ? ` ${className}` : ''}`}>
-      <div className="uin-control-panel-main">
-        <div className="uin-control-panel-left">
-          <div className="uin-control-panel-title">{title}</div>
-          {actions && <div className="uin-control-panel-actions">{actions}</div>}
+    <div className={`mdv-control-panel${className ? ` ${className}` : ''}`}>
+      <div className="mdv-control-panel-main">
+        <div className="mdv-control-panel-left">
+          <div className="mdv-control-panel-title">{title}</div>
+          {actions && <div className="mdv-control-panel-actions">{actions}</div>}
         </div>
-        <div className="uin-control-panel-search">{search}</div>
-        <div className="uin-control-panel-right">{pager}</div>
+        <div className="mdv-control-panel-search">{search}</div>
+        <div className="mdv-control-panel-right">{pager}</div>
       </div>
     </div>
   );

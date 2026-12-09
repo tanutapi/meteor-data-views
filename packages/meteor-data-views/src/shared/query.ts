@@ -215,17 +215,17 @@ export function modelProjection(model: ModelDef): Record<string, 1> {
 }
 
 export function listMethodName(model: ModelDef) {
-  return `ui-next.${model.name}.search`;
+  return `mdv.${model.name}.search`;
 }
 
 export function listPublicationName(model: ModelDef) {
-  return `ui-next.${model.name}.byIds`;
+  return `mdv.${model.name}.byIds`;
 }
 
 export function groupsMethodName(model: ModelDef) {
-  return `ui-next.${model.name}.groups`;
+  return `mdv.${model.name}.groups`;
 }
 
 export function actionMethodName(model: ModelDef) {
-  return `ui-next.${model.name}.action`;
+  return `mdv.${model.name}.action`;
 }
