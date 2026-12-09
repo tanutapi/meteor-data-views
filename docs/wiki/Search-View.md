@@ -51,6 +51,18 @@ As in Odoo:
 - Text fields use `ilike`, selection fields match option labels, numeric fields match exact numbers.
 - Everything still goes through the server checks, so filters can only touch `searchable` fields.
 
+## Relative filters
+
+A filter's `domain` can be a function. It runs each time the search runs, and again on Enter, so a window like "Last 24 hours" always ends now:
+
+```ts
+{
+  name: 'recent',
+  label: 'Last 24 hours',
+  domain: () => [{ field: 'createdAt', op: '>=', value: new Date(Date.now() - 24 * 60 * 60 * 1000) }],
+}
+```
+
 ## Date filters
 
 ![Filters panel with "Created on" expanded into months, quarters and years](https://github.com/tanutapi/meteor-data-views/blob/main/docs/screenshots/date-filter.png?raw=true)

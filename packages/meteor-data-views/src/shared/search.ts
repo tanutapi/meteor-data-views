@@ -19,8 +19,12 @@ export interface SearchFieldSpec {
 export interface SearchFilterSpec {
   name: string;
   label: string;
-  /** Records the filter keeps. Not used by date filters. */
-  domain?: Domain;
+  /**
+   * Records the filter keeps. Not used by date filters. A function is called
+   * each time the search runs (also on Enter), for relative filters such as
+   * "Last 6 hours": `domain: () => [{ field: 'at', op: '>=', value: new Date(Date.now() - 6 * HOUR) }]`.
+   */
+  domain?: Domain | (() => Domain);
   /**
    * Makes this a date filter on the given date/datetime field: it offers months,
    * quarters and years (Odoo's date filter) instead of a fixed domain.
@@ -247,9 +251,10 @@ export function facetsToDomain(spec: SearchSpec, facets: Facet[]): Domain {
           if (option) dateOptions.set(name, [...(dateOptions.get(name) ?? []), option]);
           continue;
         }
-        if (!filter.domain?.length) continue;
+        const own = typeof filter.domain === 'function' ? filter.domain() : filter.domain;
+        if (!own?.length) continue;
         // A filter's own domain is a list of ANDed terms.
-        terms.push(filter.domain.length === 1 ? filter.domain[0] : { and: filter.domain });
+        terms.push(own.length === 1 ? own[0] : { and: own });
       }
       for (const [name, options] of dateOptions) {
         const filter = spec.filters!.find((f) => f.name === name)!;

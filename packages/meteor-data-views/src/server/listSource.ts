@@ -39,7 +39,7 @@ export interface ListSourceOptions<T extends { _id: string }> {
   /**
    * Which records this user may read. Return a Mongo selector that is ANDed with
    * every search and publication, `{}` for everything, or `null` to deny access.
-   * Defaults to logged-in users seeing everything.
+   * Defaults to logged-in users seeing everything (with a warning in development).
    */
   scope?: (userId: string | null) => Selector | null | Promise<Selector | null>;
   /** Largest page size a client may ask for. Default 200. */
@@ -122,6 +122,12 @@ const defaultScope = (userId: string | null) => (userId ? {} : null);
  * Both re-apply `scope`, so a client can't read records it couldn't find.
  */
 export function defineListSource<T extends { _id: string }>(options: ListSourceOptions<T>) {
+  if (!options.scope && Meteor.isDevelopment) {
+    console.warn(
+      `meteor-data-views: defineListSource for "${options.model.name}" has no \`scope\`, so every logged-in user can read all of its records. ` +
+        'Pass `scope: (userId) => selector | null` to restrict them, or `scope: (userId) => (userId ? {} : null)` to keep this behaviour.',
+    );
+  }
   const { model, collection, scope = defaultScope, maxLimit = 200, actions = {}, write, create, live } = options;
   checkActionHandlers(model.name, model.actions, actions);
   const projection = modelProjection(model);
