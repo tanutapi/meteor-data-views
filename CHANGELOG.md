@@ -10,7 +10,8 @@ All notable changes to `@tanutapi/meteor-data-views`. Entries marked **Requires 
 - New: `<ButtonBox>` and `<StatButton>`, Odoo's smart buttons in the top-right of a form's sheet (icon, count and label; a link or a button).
 - New: `<Ribbon>` in a form's `<Sheet>`, a diagonal band in the top-right corner (e.g. red "Archived").
 - Change: the form view now fills its container's height (`height: 100%`), so with a sized container only the sheet scrolls.
-- New: `many2one` fields with `defineRelation` on the server: label shown in lists and forms, a searchable picker in the form, group-by, and a server check that the picked id is inside the relation's scope.
+- New: `many2one` fields with `defineRelation` on the server: label shown in lists and forms, a searchable picker in the form, group-by, and a server check that the picked id is inside the relation's scope. Labels refresh after a minute (or with `clearRelationLabels`), and `defineRelation` without `scope` warns in development.
+- Change: the form gets only the model's declared fields from the record (dotted paths and virtual fields resolved), so `form.values` no longer holds undeclared fields that another subscription may have published.
 - New: `tags` fields (string lists as chips), with optional suggestions from a relation. List cells show at most 3 chips on one line and a "+N" chip for the rest.
 - New: virtual fields (`virtual: { from, get }`) for values not stored at their own name, such as a user's first email. Editable ones are saved by `write.handler` / `create.handler`.
 - New: dotted field names such as `profile.name` read and write embedded documents in lists, forms, search, sorting and grouping. Paths with array indexes, and a field that is the parent of another field, are refused by `defineModel`.

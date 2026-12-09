@@ -51,6 +51,12 @@ function withScope(scopeSelector: Selector, selector: Selector): Selector {
  * Only `_id` and the label field are ever read or returned.
  */
 export function defineRelation<T extends { _id: string }>(options: RelationOptions<T>): void {
+  if (!options.scope && Meteor.isDevelopment) {
+    console.warn(
+      `meteor-data-views: defineRelation "${options.name}" has no \`scope\`, so every logged-in user can look up the labels of all its records. ` +
+        'Pass `scope: (userId) => selector | null` to restrict them, or `scope: (userId) => (userId ? {} : null)` to keep this behaviour.',
+    );
+  }
   const { name, collection, label = 'name', scope = defaultScope } = options;
   if (!RELATION_NAME.test(name)) throw new Error(`meteor-data-views: invalid relation name "${name}"`);
   if (!isValidFieldPath(label)) throw new Error(`meteor-data-views: invalid label field "${label}" in relation ${name}`);
