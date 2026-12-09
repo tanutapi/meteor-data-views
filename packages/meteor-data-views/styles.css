@@ -1648,9 +1648,21 @@
 }
 
 /* Leave the corner to a ribbon. */
-.mdv-ribbon ~ .mdv-button-box,
-.mdv-form-sheet:has(> .mdv-ribbon) .mdv-button-box {
-  padding-right: 112px;
+/* With a button box, the content below it is the ribbon's corner. */
+.mdv-form-sheet.has-button-box {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.mdv-form-sheet.has-button-box > .mdv-button-box {
+  margin: 0 -32px;
+}
+
+.mdv-form-sheet-body {
+  position: relative;
+  margin: 0 -32px;
+  padding: 16px 32px 24px;
+  min-height: 120px;
 }
 
 .mdv-stat-button {
@@ -1827,6 +1839,15 @@
 @media (max-width: 767.98px) {
   .mdv-button-box {
     margin: -16px -16px 12px;
+  }
+
+  .mdv-form-sheet.has-button-box > .mdv-button-box {
+    margin: 0 -16px;
+  }
+
+  .mdv-form-sheet-body {
+    margin: 0 -16px;
+    padding: 12px 16px 16px;
   }
 
   .mdv-stat-button {

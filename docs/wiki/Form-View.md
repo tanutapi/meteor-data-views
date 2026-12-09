@@ -122,8 +122,8 @@ import { Field, FormView, Group, Header, HeaderButton, Notebook, Page, Ribbon, B
 | `<HeaderButton action="...">` | Runs a model [[action|Actions]] on the saved record. Disabled while there are unsaved changes, so it never runs on stale data. |
 | `<Notebook>` / `<Page>` | Tabs. |
 | `<Title>` | The big name field at the top of the sheet. |
-| `<ButtonBox>` / `<StatButton>` | Odoo's smart buttons in the sheet's top-right: icon, value (e.g. a count your app loads) and label. With `href` it is a real link (Ctrl/Cmd-click opens a tab), otherwise `onClick(values)`. Put the box first in `<Sheet>`, after a `<Ribbon>`. |
-| `<Ribbon>` | Odoo's `web_ribbon`: a diagonal band across the sheet's top-right corner, e.g. a red "Archived". `tone` is `danger` (default), `success`, `warning`, `info` or `muted`; `invisible` decides when it shows. Put it first in `<Sheet>`. |
+| `<ButtonBox>` / `<StatButton>` | Odoo's smart buttons in the sheet's top-right: icon, value (e.g. a count your app loads) and label. With `href` it is a real link (Ctrl/Cmd-click opens a tab), otherwise `onClick(values)`. The `<Sheet>` puts the box on top and a `<Ribbon>` in the corner of the content below it. |
+| `<Ribbon>` | Odoo's `web_ribbon`: a diagonal band across the sheet's top-right corner, e.g. a red "Archived". `tone` is `danger` (default), `success`, `warning`, `info` or `muted`; `invisible` decides when it shows. With a `<ButtonBox>`, it sits below the box. |
 
 The ⚙ menu next to the breadcrumb lists the model's menu actions (Duplicate, Delete...), except those whose `invisible(values)` is true for this record. Actions with `params` open their dialog first. After Delete the form calls `onDeleted` (default `onBack`).
 

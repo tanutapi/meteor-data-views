@@ -549,9 +549,21 @@ export function StatusBar({ field: name, visible, clickable }: StatusBarProps) {
   );
 }
 
-/** The white sheet holding the record. */
+/**
+ * The white sheet holding the record. A <ButtonBox> goes on top, and the rest
+ * (including a <Ribbon>) below it, so the ribbon sits in the content's corner.
+ */
 export function Sheet({ children }: { children: React.ReactNode }) {
-  return <div className="mdv-form-sheet">{children}</div>;
+  const all = React.Children.toArray(children);
+  const boxes = all.filter((c) => React.isValidElement(c) && c.type === ButtonBox);
+  if (boxes.length === 0) return <div className="mdv-form-sheet">{children}</div>;
+  const rest = all.filter((c) => !boxes.includes(c));
+  return (
+    <div className="mdv-form-sheet has-button-box">
+      {boxes}
+      <div className="mdv-form-sheet-body">{rest}</div>
+    </div>
+  );
 }
 
 export interface RibbonProps {
@@ -566,7 +578,7 @@ export interface RibbonProps {
 
 /**
  * Odoo's `web_ribbon`: a diagonal band across the top-right corner of the
- * <Sheet>, e.g. a red "Archived" on inactive records. Put it first in the sheet.
+ * <Sheet> (below a <ButtonBox>), e.g. a red "Archived" on inactive records.
  */
 export function Ribbon({ title, tone = 'danger', invisible, tooltip }: RibbonProps) {
   const { form } = useForm();
@@ -584,8 +596,8 @@ export interface ButtonBoxProps {
 
 /**
  * Odoo's `oe_button_box`: smart buttons in the top-right of the <Sheet>, e.g.
- * "12 Qualifications". Put it first in the sheet (after a <Ribbon>). Wraps on
- * narrow screens.
+ * "12 Qualifications". The <Sheet> puts it on top and a <Ribbon> below it,
+ * whatever their order. Wraps on narrow screens.
  */
 export function ButtonBox({ children }: ButtonBoxProps) {
   const items = React.Children.toArray(children).filter(Boolean);
