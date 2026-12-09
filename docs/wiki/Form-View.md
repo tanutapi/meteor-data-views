@@ -53,7 +53,7 @@ This registers methods `mdv.<model>.write` (`{ id, values }`, changed fields onl
 - rejects any key that isn't an `editable` field of the model, so secret fields (not on the model) and read-only ones (`createdAt`, `ownerId`) can't be set;
 - type-checks every value (selection values must be in the list, integers whole, numbers finite, text within `maxLength`, dates real dates) and checks `required` fields;
 - refuses a new record that would fall outside `scope`, so set scope fields in `defaults` (they win over client values);
-- refuses a change that would move a record outside `scope`, e.g. an editable `companyId` set to a company the user isn't in. The record is checked before it is saved (with Minimongo's matcher; a scope it can't run, such as `$where`, is checked after saving and the change is undone). Still, prefer not to make scope fields `editable`.
+- refuses a change that would move a record outside `scope`, e.g. an editable `companyId` set to a company the user isn't in. The record is checked before it is saved (with Minimongo's matcher) and again in the database after saving; if that second check fails (a scope Minimongo can't run, such as `$where`, or two saves at once), the change is undone. Still, prefer not to make scope fields `editable`.
 
 ### Saving through your own code
 
@@ -72,7 +72,7 @@ create: {
 },
 ```
 
-A record made by `create.handler`, or changed by `write.handler`, must still match `scope`; if it doesn't, the method throws, but it does not undo what your handler saved. Check scope fields in `validate` or in the handler before saving.
+Before your handler runs, the server tests the values against `scope` like the default save does (fields of virtual fields aren't tested, since they aren't stored at their name). For `create.handler` that means scope fields such as `ownerId` must come from `defaults` or the form, not be added by the handler. After the handler, the record is checked again in the database; if it no longer matches `scope` the method throws, but it does not undo what your handler saved.
 
 A `validate` error whose `details` is `JSON.stringify({ fields: ['email'] })` marks those fields red. Reading uses the existing publication, so only declared fields reach the browser.
 
