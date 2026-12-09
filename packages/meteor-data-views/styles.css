@@ -1638,6 +1638,65 @@
 .mdv-ribbon-info { --mdv-ribbon-bg: #1f7a9c; }
 .mdv-ribbon-muted { --mdv-ribbon-bg: var(--mdv-muted); }
 
+/* ---------- Smart buttons (Odoo oe_button_box) ---------- */
+.mdv-button-box {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin: -24px -32px 16px;
+  border-bottom: 1px solid var(--mdv-border);
+}
+
+/* Leave the corner to a ribbon. */
+.mdv-ribbon + .mdv-button-box {
+  padding-right: 72px;
+}
+
+.mdv-stat-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 132px;
+  height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-left: 1px solid var(--mdv-border);
+  background: transparent;
+  color: var(--mdv-text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.mdv-stat-button:hover,
+.mdv-stat-button:focus-visible {
+  background: var(--mdv-page-bg);
+  color: var(--mdv-text);
+  text-decoration: none;
+}
+
+.mdv-stat-icon {
+  display: inline-flex;
+  font-size: 18px;
+  color: var(--mdv-muted);
+}
+
+.mdv-stat-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.mdv-stat-value {
+  font-weight: 600;
+  color: var(--mdv-primary);
+}
+
+.mdv-stat-text {
+  font-size: 13px;
+}
+
 /* ---------- Image field ---------- */
 .mdv-image {
   display: inline-flex;
@@ -1765,6 +1824,15 @@
 
 /* Phones (keep in sync with SMALL_SCREEN_QUERY in useIsSmall.ts) */
 @media (max-width: 767.98px) {
+  .mdv-button-box {
+    margin: -16px -16px 12px;
+  }
+
+  .mdv-stat-button {
+    flex: 1 1 50%;
+    min-width: 0;
+  }
+
   .mdv-control-panel {
     padding: 8px 10px;
   }

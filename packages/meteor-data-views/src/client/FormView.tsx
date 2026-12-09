@@ -578,6 +578,69 @@ export function Ribbon({ title, tone = 'danger', invisible, tooltip }: RibbonPro
   );
 }
 
+export interface ButtonBoxProps {
+  children: React.ReactNode;
+}
+
+/**
+ * Odoo's `oe_button_box`: smart buttons in the top-right of the <Sheet>, e.g.
+ * "12 Qualifications". Put it first in the sheet (after a <Ribbon>). Wraps on
+ * narrow screens.
+ */
+export function ButtonBox({ children }: ButtonBoxProps) {
+  const items = React.Children.toArray(children).filter(Boolean);
+  if (items.length === 0) return null;
+  return <div className="mdv-button-box">{children}</div>;
+}
+
+export interface StatButtonProps {
+  /** Small text under the value, e.g. "Qualifications". */
+  label: React.ReactNode;
+  /** The number (or short text) on top. Leave out for a plain link button. */
+  value?: React.ReactNode;
+  icon?: React.ReactNode;
+  /** A real link: Ctrl/Cmd-click opens a new tab. */
+  href?: string;
+  target?: string;
+  onClick?: (values: RecordValues) => void;
+  invisible?: FormCondition;
+  title?: string;
+}
+
+/** One smart button of a <ButtonBox>: icon, value and label, as a link or a button. */
+export function StatButton({ label, value, icon, href, target, onClick, invisible, title }: StatButtonProps) {
+  const { form } = useForm();
+  if (evalCond(invisible, form.values)) return null;
+  const body = (
+    <>
+      {icon && <span className="mdv-stat-icon">{icon}</span>}
+      <span className="mdv-stat-info">
+        {value !== undefined && value !== null && <span className="mdv-stat-value">{value}</span>}
+        <span className="mdv-stat-text">{label}</span>
+      </span>
+    </>
+  );
+  if (href) {
+    return (
+      <a
+        className="mdv-stat-button"
+        href={href}
+        target={target}
+        rel={target === '_blank' ? 'noreferrer' : undefined}
+        title={title}
+        onClick={onClick ? () => onClick(form.values) : undefined}
+      >
+        {body}
+      </a>
+    );
+  }
+  return (
+    <button type="button" className="mdv-stat-button" title={title} onClick={() => onClick?.(form.values)}>
+      {body}
+    </button>
+  );
+}
+
 export interface TitleProps {
   /** Usually `name`. */
   field: string;
