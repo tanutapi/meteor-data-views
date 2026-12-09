@@ -1648,8 +1648,9 @@
 }
 
 /* Leave the corner to a ribbon. */
-.mdv-ribbon + .mdv-button-box {
-  padding-right: 72px;
+.mdv-ribbon ~ .mdv-button-box,
+.mdv-form-sheet:has(> .mdv-ribbon) .mdv-button-box {
+  padding-right: 112px;
 }
 
 .mdv-stat-button {
