@@ -3,6 +3,7 @@ import type { Mongo } from 'meteor/mongo';
 import { fieldLabel, getField, type FieldDef, type ModelDef } from '../shared/model';
 import type { Domain, SortSpec } from '../shared/query';
 import { formatValue, isNumericField } from '../shared/format';
+import { getPath } from '../shared/path';
 import { groupKeyDomain, groupKeyLabel, type ListGroup } from '../shared/groups';
 import { aggregateDisplayField, type Aggregates } from '../shared/aggregates';
 import { useListSource, type ListSourceState } from './useListSource';
@@ -11,9 +12,23 @@ import { Pager } from './Pager';
 import { OptionalColumnsToggle, useColumnVisibility } from './OptionalColumns';
 import { useReloadKey } from './searchRun';
 
-export interface ListColumn {
-  field: string;
+export interface ListColumn<T = any> {
+  /**
+   * Model field shown in the column (a dotted path such as `profile.name` is
+   * read from the embedded document). Leave out for a computed column, which
+   * then needs `name` and `render`.
+   */
+  field?: string;
+  /** Key of a computed column (no `field`), used for React keys and column choices. */
+  name?: string;
   label?: string;
+  /**
+   * Draws the cell yourself, e.g. a lookup in another collection or a button.
+   * Gets the row and the field's value (undefined for computed columns). The
+   * row holds only the model's declared fields. Clicks inside bubble to
+   * `onRowClick` unless you call `event.stopPropagation()`.
+   */
+  render?: (row: T, value: unknown) => React.ReactNode;
   width?: number | string;
   /**
    * Pin the column to the left while scrolling sideways. Only a leading run of
@@ -32,7 +47,7 @@ export interface ListViewProps<T extends { _id: string }> {
   model: ModelDef;
   collection: Mongo.Collection<T>;
   /** Field names, or column objects, in display order. */
-  columns: Array<string | ListColumn>;
+  columns: Array<string | ListColumn<T>>;
   /** Page state from `useListSource`, used when the list is not grouped. */
   list: ListSourceState<T>;
   /** Search domain; needed for grouped lists (pass `search.domain`). */
@@ -65,7 +80,11 @@ export interface ListViewProps<T extends { _id: string }> {
 }
 
 interface ResolvedColumn {
-  field: FieldDef;
+  /** Field name, or the computed column's `name`. */
+  key: string;
+  /** Undefined for computed columns. */
+  field?: FieldDef;
+  render?: (row: any, value: unknown) => React.ReactNode;
   label: string;
   width?: number | string;
   numeric: boolean;
@@ -100,7 +119,7 @@ interface Ctx {
 }
 
 function aggregateText(col: ResolvedColumn, aggregates: Aggregates | null | undefined): string {
-  if (!col.field.aggregate || !aggregates) return '';
+  if (!col.field?.aggregate || !aggregates) return '';
   const value = aggregates[col.field.name];
   return value === null || value === undefined ? '' : formatValue(aggregateDisplayField(col.field), value);
 }
@@ -140,13 +159,30 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
 
   const allColumns = useMemo<ResolvedColumn[]>(
     () =>
-      props.columns.flatMap((c) => {
-        const spec = typeof c === 'string' ? { field: c } : c;
+      props.columns.flatMap((c): ResolvedColumn[] => {
+        const spec: ListColumn<T> = typeof c === 'string' ? { field: c } : c;
+        if (spec.field === undefined) {
+          // Computed column: needs a name and a render function.
+          if (!spec.name || !spec.render) return [];
+          return [
+            {
+              key: spec.name,
+              render: spec.render,
+              label: spec.label ?? '',
+              width: spec.width,
+              numeric: false,
+              sticky: !!spec.sticky,
+              optional: spec.optional,
+            },
+          ];
+        }
         const field = getField(model, spec.field);
         if (!field) return [];
         return [
           {
+            key: field.name,
             field,
+            render: spec.render,
             label: spec.label ?? fieldLabel(field),
             width: spec.width,
             numeric: isNumericField(field),
@@ -159,7 +195,7 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
   );
 
   const [visibility, setVisibility] = useColumnVisibility(columnsKey ?? model.name);
-  const isVisible = (c: ResolvedColumn) => !c.optional || (visibility[c.field.name] ?? c.optional === 'show');
+  const isVisible = (c: ResolvedColumn) => !c.optional || (visibility[c.key] ?? c.optional === 'show');
   const columns = useMemo(
     () => allColumns.filter(isVisible),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -167,7 +203,7 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
   );
   const optionalItems = allColumns
     .filter((c) => c.optional)
-    .map((c) => ({ field: c.field.name, label: c.label, visible: isVisible(c) }));
+    .map((c) => ({ field: c.key, label: c.label, visible: isVisible(c) }));
   const hasOptional = optionalItems.length > 0;
   const colCount = columns.length + 1 + (hasOptional ? 1 : 0);
 
@@ -226,7 +262,7 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
   );
 
   const grouped = groupBy.length > 0;
-  const firstAggregate = columns.findIndex((c) => !!c.field.aggregate);
+  const firstAggregate = columns.findIndex((c) => !!c.field?.aggregate);
   const [groupTotals, setGroupTotals] = useState<Aggregates | null>(null);
   const footerTotals = grouped ? groupTotals : list.aggregates;
   const pageIds = grouped ? [] : list.rows.map((r) => r._id);
@@ -242,7 +278,7 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
     );
 
   const onHeaderClick = (col: ResolvedColumn) => {
-    if (!col.field.sortable || !onSortChange) return;
+    if (!col.field?.sortable || !onSortChange) return;
     const current = sort[0];
     const dir = current?.field === col.field.name && current.dir === 'asc' ? 'desc' : 'asc';
     onSortChange([{ field: col.field.name, dir }]);
@@ -308,15 +344,15 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
                 )}
               </th>
               {columns.map((col, ci) => {
-                const isSorted = sort[0]?.field === col.field.name;
+                const isSorted = !!col.field && sort[0]?.field === col.field.name;
                 const pin = stickyProps(stickyLeft, ci, [
                   col.numeric ? 'is-numeric' : '',
-                  col.field.sortable && onSortChange ? 'is-sortable' : '',
+                  col.field?.sortable && onSortChange ? 'is-sortable' : '',
                   isSorted ? `is-sorted-${sort[0].dir}` : '',
                 ].filter(Boolean).join(' '));
                 return (
                   <th
-                    key={col.field.name}
+                    key={col.key}
                     style={{ ...(col.width !== undefined ? { width: col.width, minWidth: col.width } : {}), ...pin.style }}
                     className={pin.className}
                     aria-sort={isSorted ? (sort[0].dir === 'asc' ? 'ascending' : 'descending') : undefined}
@@ -354,7 +390,7 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
                 {columns.map((col, ci) => {
                   const pin = stickyProps(stickyLeft, ci, col.numeric ? 'is-numeric' : '');
                   return (
-                    <td key={col.field.name} className={pin.className} style={pin.style}>
+                    <td key={col.key} className={pin.className} style={pin.style}>
                       {aggregateText(col, footerTotals)}
                     </td>
                   );
@@ -390,11 +426,13 @@ function Row({ row, level, isNew = false }: { row: any; level: number; isNew?: b
         />
       </td>
       {columns.map((col, ci) => {
-        const value = row[col.field.name];
+        const value = col.field ? getPath(row, col.field.name) : undefined;
         const pin = stickyProps(stickyLeft, ci, col.numeric ? 'is-numeric' : '');
         return (
-          <td key={col.field.name} className={pin.className} style={pin.style}>
-            {col.field.type === 'boolean' ? (
+          <td key={col.key} className={pin.className} style={pin.style}>
+            {col.render ? (
+              col.render(row, value)
+            ) : !col.field ? null : col.field.type === 'boolean' ? (
               <input type="checkbox" checked={!!value} disabled aria-label={col.label} />
             ) : (
               formatValue(col.field, value)
@@ -472,7 +510,7 @@ function GroupRow({ group, label, domain, level }: { group: ListGroup; label: st
           </span>
         </th>
         {columns.slice(labelSpan - 1).map((col) => (
-          <td key={col.field.name} className={`mdv-list-group-aggregate${col.numeric ? ' is-numeric' : ''}`}>
+          <td key={col.key} className={`mdv-list-group-aggregate${col.numeric ? ' is-numeric' : ''}`}>
             {aggregateText(col, group.aggregates)}
           </td>
         ))}

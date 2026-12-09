@@ -4,6 +4,7 @@ import type { Mongo } from 'meteor/mongo';
 import { useSubscribe, useTracker } from 'meteor/react-meteor-data';
 import { fieldLabel, getField, type ModelDef } from '../shared/model';
 import { listPublicationName } from '../shared/query';
+import { getPath } from '../shared/path';
 import {
   createMethodName,
   defaultValues,
@@ -89,7 +90,17 @@ export function useFormRecord<T extends { _id: string }>(
     [collection, id],
   );
 
-  const base: RecordValues = id ? ((record as RecordValues | null) ?? {}) : current.defaults;
+  // Values are keyed by field name, so `profile.name` is read from the embedded document.
+  const base: RecordValues = useMemo(() => {
+    if (!id) return current.defaults;
+    if (!record) return {};
+    const out: RecordValues = { _id: record._id };
+    for (const f of model.fields) {
+      const v = getPath(record, f.name);
+      if (v !== undefined) out[f.name] = v;
+    }
+    return out;
+  }, [id, record, model, current.defaults]);
   const values = useMemo(() => ({ ...base, ...current.changes }), [base, current.changes]);
   const changedFields = Object.keys(current.changes).filter((k) => !sameValue(current.changes[k], base[k]));
   const dirty = changedFields.length > 0;

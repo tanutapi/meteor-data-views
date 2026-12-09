@@ -54,6 +54,25 @@ This registers methods `mdv.<model>.write` (`{ id, values }`, changed fields onl
 - type-checks every value (selection values must be in the list, integers whole, numbers finite, text within `maxLength`, dates real dates) and checks `required` fields;
 - refuses a new record that would fall outside `scope`, so set scope fields in `defaults` (they win over client values). Don't make scope fields `editable`.
 
+### Saving through your own code
+
+When saving must go through existing business logic, such as an audit trail or a method that also updates other collections, give `write.handler` (and `create.handler`). The server still runs every check above, then calls your handler instead of `$set` / insert:
+
+```ts
+write: {
+  // values: the changed, checked fields, keyed by field name (dotted paths stay dotted).
+  handler: async (values, doc, userId) => {
+    await saveUserProfile(userId, doc._id, values); // throw Meteor.Error to refuse
+  },
+},
+create: {
+  // values: checked fields merged with `defaults`. Return the new id.
+  handler: async (values, userId) => createUserFromForm(userId, values),
+},
+```
+
+A record made by `create.handler` must still match `scope`; if it doesn't, the method throws, but it does not delete the record your handler made.
+
 A `validate` error whose `details` is `JSON.stringify({ fields: ['email'] })` marks those fields red. Reading uses the existing publication, so only declared fields reach the browser.
 
 ## 3. Lay out the form

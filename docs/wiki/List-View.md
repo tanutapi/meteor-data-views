@@ -48,6 +48,32 @@ Set `live` on `useListSource` (and on `defineListSource`) to keep the list curre
 
 Values are formatted by field type: numbers right-aligned with 2 decimals for `float` / `monetary`, selection labels, read-only checkboxes for booleans, local dates.
 
+### Custom cells
+
+Give a column `render` to draw the cell yourself. It gets the row and the field's value. A column without `field` is a computed column: give it a `name` (used as its key and for optional-column choices), a `label` and `render`. Computed columns can't be sorted.
+
+```tsx
+columns={[
+  'username',
+  { field: 'profile.idDepartment', label: 'Department', render: (row, id) => departmentName(id) },
+  {
+    name: 'roles',
+    label: 'Roles',
+    render: (row) => <RoleBadges userId={row._id} />,
+  },
+  {
+    name: 'edit',
+    label: '',
+    width: 40,
+    render: (row) => (
+      <button onClick={(e) => { e.stopPropagation(); openEditor(row._id); }}>Edit</button>
+    ),
+  },
+]}
+```
+
+The row only holds the model's declared fields. Data from other collections (like the roles above) must be subscribed by your own code. Call `event.stopPropagation()` in a button so the click doesn't also reach `onRowClick`.
+
 ## Sorting
 
 Click the header of a `sortable` field to sort; click again to flip. Changing the sort goes back to page 1.
