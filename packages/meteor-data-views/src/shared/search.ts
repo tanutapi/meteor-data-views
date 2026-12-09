@@ -88,7 +88,7 @@ export function suggestionsFor(model: ModelDef, spec: SearchSpec, input: string)
   const out: Suggestion[] = [];
   for (const sf of spec.fields ?? []) {
     const field = getField(model, sf.field);
-    if (!field) continue;
+    if (!field || field.presenceOnly) continue;
     const label = searchFieldLabel(model, sf);
     switch (field.type) {
       case 'char':

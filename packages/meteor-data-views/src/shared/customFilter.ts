@@ -28,6 +28,7 @@ const SET: OperatorOption[] = [
 ];
 
 export function customOperators(field: FieldDef): OperatorOption[] {
+  if (field.presenceOnly) return SET;
   switch (field.type) {
     case 'char':
     case 'text':
