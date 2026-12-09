@@ -24,6 +24,16 @@ export const PartnerModel = defineModel({
 
 `char`, `text`, `integer`, `float`, `monetary`, `boolean`, `date`, `datetime`, `selection`.
 
+## Embedded fields
+
+A field name may be a dotted path into an embedded document, such as `profile.name` on `Meteor.users`. Searching, sorting, grouping, publishing and the form's `$set` all use the path as Mongo does, and the list and form read the value from the embedded document.
+
+```ts
+{ name: 'profile.name', type: 'char', label: 'Name', searchable: true, sortable: true, editable: true },
+```
+
+Paths can't hold array indexes (`emails.0.address`), and one field can't be the parent of another (`profile` together with `profile.name`), because their projections would clash. Only the declared paths are published, so siblings such as `profile.secret` stay on the server.
+
 ## Field options
 
 | Option | Effect |

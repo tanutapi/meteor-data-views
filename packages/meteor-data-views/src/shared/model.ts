@@ -1,5 +1,6 @@
 import { validateActionDefs, type ActionDef } from './actions';
 import { AGGREGATORS, type Aggregator } from './aggregates';
+import { isValidFieldPath, pathsOverlap } from './path';
 
 /**
  * A model describes a collection the way an Odoo model does: a technical name
@@ -19,7 +20,11 @@ export type FieldType =
   | 'selection';
 
 export interface FieldDef {
-  /** Document key in Mongo. */
+  /**
+   * Document key in Mongo. May be a dotted path into an embedded document,
+   * e.g. `profile.name` (no array indexes, and no two fields where one is the
+   * parent of the other).
+   */
   name: string;
   type: FieldType;
   /** Human label; defaults to a title-cased `name`. */
@@ -64,11 +69,18 @@ export interface ModelDef {
 export function defineModel(model: ModelDef): ModelDef {
   const seen = new Set<string>();
   for (const field of model.fields) {
-    if (!field.name || field.name.startsWith('$')) {
+    if (!isValidFieldPath(field.name)) {
       throw new Error(`meteor-data-views: invalid field name "${field.name}" in model ${model.name}`);
     }
     if (seen.has(field.name)) {
       throw new Error(`meteor-data-views: duplicate field "${field.name}" in model ${model.name}`);
+    }
+    for (const other of seen) {
+      if (pathsOverlap(other, field.name)) {
+        throw new Error(
+          `meteor-data-views: fields "${other}" and "${field.name}" overlap in model ${model.name}; declare one or the other`,
+        );
+      }
     }
     seen.add(field.name);
     if (field.type === 'selection' && !field.selection?.length) {

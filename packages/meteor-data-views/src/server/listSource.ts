@@ -29,6 +29,7 @@ import {
   type WriteParams,
 } from '../shared/record';
 import { checkActionHandlers, isActionTarget, type ActionResult, type ActionTarget } from '../shared/actions';
+import { expandPaths } from '../shared/path';
 import { isLiveKey, LIVE_SIGNAL_COLLECTION, livePublicationName, liveWatchedFields } from '../shared/live';
 
 type Selector = Record<string, unknown>;
@@ -84,6 +85,14 @@ export interface WriteOptions<T extends { _id: string }> {
    * Meteor.Error to refuse; its reason is shown to the user.
    */
   validate?: (values: RecordValues, doc: T, userId: string | null) => void | Promise<void>;
+  /**
+   * Saves the record yourself instead of the default `$set`, e.g. to call an
+   * existing method that keeps an audit trail. Runs after the scope, `allowed`,
+   * type, required and `validate` checks, with the clean changed values (keys are
+   * field names, possibly dotted; `null` clears a field). Throw a Meteor.Error to
+   * refuse; its reason is shown to the user.
+   */
+  handler?: (values: RecordValues, doc: T, userId: string | null) => void | Promise<void>;
 }
 
 export interface CreateOptions {
@@ -94,6 +103,14 @@ export interface CreateOptions {
    */
   defaults?: (userId: string | null) => RecordValues | Promise<RecordValues>;
   validate?: (values: RecordValues, userId: string | null) => void | Promise<void>;
+  /**
+   * Creates the record yourself instead of the default insert (e.g. through
+   * `Accounts.createUser`) and returns its id. Gets the checked values merged
+   * with `defaults`, keys as field names (possibly dotted). The new record must
+   * still match `scope`: if it doesn't, the method throws, but the handler's
+   * record is left in place.
+   */
+  handler?: (values: RecordValues, userId: string | null) => string | Promise<string>;
 }
 
 export interface ActionContext<T extends { _id: string }> {
@@ -295,6 +312,11 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
         }
         if (Object.keys(values).length === 0) return;
         await write.validate?.(values, doc, this.userId);
+        if (write.handler) {
+          await write.handler(values, doc, this.userId);
+          return;
+        }
+        // Dotted keys (`profile.name`) set one embedded field and keep its siblings.
         await collection.updateAsync({ _id: params.id } as Mongo.Selector<T>, { $set: values } as any);
       },
     });
@@ -326,13 +348,17 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
         }
         await create.validate?.(values, this.userId);
         const serverValues = (await create.defaults?.(this.userId)) ?? {};
-        const id = await collection.insertAsync({ ...values, ...serverValues } as any);
+        const merged = { ...values, ...serverValues };
+        const id = create.handler
+          ? await create.handler(merged, this.userId)
+          : await collection.insertAsync(expandPaths(merged) as any);
+        if (typeof id !== 'string' || !id) throw new Meteor.Error('mdv.create-failed', 'The record was not created');
         const visible = await collection.findOneAsync(
           withScope(scopeSelector, { _id: id }) as Mongo.Selector<T>,
           { fields: { _id: 1 } } as any,
         );
         if (!visible) {
-          await collection.removeAsync({ _id: id } as Mongo.Selector<T>);
+          if (!create.handler) await collection.removeAsync({ _id: id } as Mongo.Selector<T>);
           throw new Meteor.Error('mdv.forbidden', 'The new record would be outside what you can read');
         }
         return id;

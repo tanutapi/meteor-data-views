@@ -29,7 +29,12 @@ describe('grouping', () => {
   it('builds a count pipeline with a group limit', () => {
     const p = groupPipeline(model, { isCompany: true }, 'country', 50);
     expect(p[0]).toEqual({ $match: { isCompany: true } });
-    expect(p[1]).toEqual({ $group: { _id: { $ifNull: ['$country', null] }, count: { $sum: 1 } } });
+    expect(p[1]).toEqual({
+      $group: {
+        _id: { $cond: [{ $in: [{ $ifNull: ['$country', null] }, [null, '']] }, null, '$country'] },
+        count: { $sum: 1 },
+      },
+    });
     expect(JSON.stringify(p[2])).toContain('"$limit":50');
   });
 

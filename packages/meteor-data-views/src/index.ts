@@ -8,4 +8,5 @@ export * from './shared/aggregates';
 export * from './shared/format';
 export * from './shared/actions';
 export * from './shared/record';
+export { getPath, expandPaths, isValidFieldPath } from './shared/path';
 export * from './shared/dateFilter';

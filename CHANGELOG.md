@@ -2,6 +2,14 @@
 
 All notable changes to `@tanutapi/meteor-data-views`. Entries marked **Requires app change** only take effect after you change your app code.
 
+## Unreleased
+
+- New: dotted field names such as `profile.name` read and write embedded documents in lists, forms, search, sorting and grouping. Paths with array indexes, and a field that is the parent of another field, are refused by `defineModel`.
+- New: `render` on list columns draws a cell yourself, and a column without `field` (with `name` and `render`) is a computed column, e.g. data from another collection or a button.
+- New: `write.handler` and `create.handler` on `defineListSource` save through your own code (for example an existing method with an audit trail) after the built-in checks, instead of the default `$set` / insert.
+- Fix: group-by puts missing, null and empty-string values in one "None" group (before, `""` made a second "None").
+- New: `getPath`, `expandPaths` and `isValidFieldPath` are exported from the shared entry point.
+
 ## 0.7.0
 
 - Fix: pressing Enter in the search bar now reloads the list without any wiring. Lists and grouped lists that are given `search.domain` reload by themselves, and a live "Reload" pill goes away. In 0.6.2 this only worked if the app also passed `search.refreshKey` as `refreshKey`. That still works but is no longer needed.
