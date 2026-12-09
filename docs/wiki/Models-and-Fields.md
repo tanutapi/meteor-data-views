@@ -72,7 +72,7 @@ const pictureAdapter = {
 <Field name="profile.idFile" label="Picture" image={pictureAdapter} />
 ```
 
-The widget shows a preview with Upload (Replace) and Remove. Uploading only sets the field; the record changes when the form is saved, so check the file in `write.handler` (it exists, it is an image, the user uploaded it). A discarded upload leaves an unused file for your app to clean up. `accept` and `maxBytes` are checked in the browser before uploading; check them on the upload server too. Image fields can't be searchable or sortable, and list cells are empty unless the column has a `render`.
+The widget shows a preview with Upload (Replace) and Remove. Uploading only sets the field; the record changes when the form is saved, so check the file in `write.handler` or `validate` (it exists, it is an image, the user uploaded it): the default save accepts any id. In development, `defineListSource` warns when an editable image field has neither. A discarded upload leaves an unused file for your app to clean up. `accept` and `maxBytes` are checked in the browser before uploading; check them on the upload server too. Image fields can't be searchable or sortable, and list cells are empty unless the column has a `render`.
 
 ## Virtual fields
 

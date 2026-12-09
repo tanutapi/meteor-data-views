@@ -44,12 +44,16 @@ function ParamsDialog({ action, count, busy, error, onRun, onCancel }: ActionDia
   const [badInput, setBadInput] = useState<Set<string>>(new Set());
   const bodyRef = useRef<HTMLFormElement>(null);
 
+  // Parents pass a new onCancel on each render; read it through a ref so the
+  // effect below runs once and doesn't move the cursor back while typing.
+  const onCancelRef = useRef(onCancel);
+  onCancelRef.current = onCancel;
   useEffect(() => {
     bodyRef.current?.querySelector<HTMLElement>('input, select, textarea')?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onCancel();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onCancelRef.current();
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [onCancel]);
+  }, []);
 
   const submit = () => {
     if (busy) return;

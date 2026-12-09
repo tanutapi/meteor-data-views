@@ -6,7 +6,7 @@ All notable changes to `@tanutapi/meteor-data-views`. Entries marked **Requires 
 
 - New: actions with input (wizards). `params` on an action declares inputs (with a `password` widget, `minLength`, `sameAs`) shown in the action's dialog, checked in the browser and on the server, and passed to the handler as `ctx.params`. Errors from the server show in the dialog. Works from the list's selection and the form's ⚙ menu.
 - New: `invisible(values)` on an action hides it in the form's ⚙ menu and on `<HeaderButton>` for records where it doesn't apply.
-- New: `image` fields store a file id; `<Field image={adapter}>` uploads through your app's file storage and previews the picture, with Upload / Replace / Remove. A picture that fails to load shows the placeholder.
+- New: `image` fields store a file id; `<Field image={adapter}>` uploads through your app's file storage and previews the picture, with Upload / Replace / Remove. A picture that fails to load shows the placeholder. `defineListSource` warns in development when an editable image field is saved without a `handler` or `validate` to check the file id.
 - New: `<ButtonBox>` and `<StatButton>`, Odoo's smart buttons in the top-right of a form's sheet (icon, count and label; a link or a button).
 - New: `<Ribbon>` in a form's `<Sheet>`, a diagonal band in the top-right corner (e.g. red "Archived").
 - Change: the form view now fills its container's height (`height: 100%`), so with a sized container only the sheet scrolls.

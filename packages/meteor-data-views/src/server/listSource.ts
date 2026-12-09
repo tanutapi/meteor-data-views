@@ -325,6 +325,21 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
     throw new Error(`meteor-data-views: model ${model.name} has editable virtual fields (${editableVirtual.join(', ')}); give create.handler`);
   }
 
+  // The default save takes any file id for an image field; the app has to check it is the user's file.
+  const editableImages = model.fields.filter((f) => f.type === 'image' && f.editable).map((f) => f.name);
+  if (editableImages.length && Meteor.isDevelopment) {
+    const unchecked = [
+      write && !write.handler && !write.validate ? 'write' : '',
+      create && !create.handler && !create.validate ? 'create' : '',
+    ].filter(Boolean);
+    if (unchecked.length) {
+      console.warn(
+        `meteor-data-views: model ${model.name} has editable image fields (${editableImages.join(', ')}) but ${unchecked.join(' and ')} ` +
+          'has no handler or validate, so any file id is saved as is. Check in one of them that the file exists and belongs to the user.',
+      );
+    }
+  }
+
   if (write) {
     Meteor.methods({
       async [writeMethodName(model)](this: Meteor.MethodThisType, params: WriteParams): Promise<void> {
