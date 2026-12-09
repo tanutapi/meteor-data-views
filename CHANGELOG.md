@@ -20,6 +20,8 @@ All notable changes to `@tanutapi/meteor-data-views`. Entries marked **Requires 
 - New: `write.handler` and `create.handler` on `defineListSource` save through your own code (for example an existing method with an audit trail) after the built-in checks, instead of the default `$set` / insert.
 - Fix: group-by puts missing, null and empty-string values in one "None" group (before, `""` made a second "None").
 - New: `getPath`, `expandPaths` and `isValidFieldPath` are exported from the shared entry point.
+- Security: `mdv.<model>.write` refuses a change that would move the record outside `scope` (e.g. an editable many2one `companyId` set to another company). It checks before saving with Minimongo's matcher, or after saving (undoing the change) for scopes the matcher can't run. A `write.handler` change that leaves `scope` now makes the method throw, like `create.handler` (the handler's change is kept).
+- Security: the default create checks `scope` before inserting, so an out-of-scope record is never inserted and removed again.
 
 ## 0.7.0
 

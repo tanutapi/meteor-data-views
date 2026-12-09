@@ -52,7 +52,8 @@ This registers methods `mdv.<model>.write` (`{ id, values }`, changed fields onl
 - only touches records inside `scope`, then runs `allowed`;
 - rejects any key that isn't an `editable` field of the model, so secret fields (not on the model) and read-only ones (`createdAt`, `ownerId`) can't be set;
 - type-checks every value (selection values must be in the list, integers whole, numbers finite, text within `maxLength`, dates real dates) and checks `required` fields;
-- refuses a new record that would fall outside `scope`, so set scope fields in `defaults` (they win over client values). Don't make scope fields `editable`.
+- refuses a new record that would fall outside `scope`, so set scope fields in `defaults` (they win over client values);
+- refuses a change that would move a record outside `scope`, e.g. an editable `companyId` set to a company the user isn't in. The record is checked before it is saved (with Minimongo's matcher; a scope it can't run, such as `$where`, is checked after saving and the change is undone). Still, prefer not to make scope fields `editable`.
 
 ### Saving through your own code
 
@@ -71,7 +72,7 @@ create: {
 },
 ```
 
-A record made by `create.handler` must still match `scope`; if it doesn't, the method throws, but it does not delete the record your handler made.
+A record made by `create.handler`, or changed by `write.handler`, must still match `scope`; if it doesn't, the method throws, but it does not undo what your handler saved. Check scope fields in `validate` or in the handler before saving.
 
 A `validate` error whose `details` is `JSON.stringify({ fields: ['email'] })` marks those fields red. Reading uses the existing publication, so only declared fields reach the browser.
 

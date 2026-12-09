@@ -106,7 +106,7 @@ A field whose value isn't stored at its name, e.g. the first email of a Meteor u
 },
 ```
 
-The server publishes the `from` paths instead of the name, and the list and form read the value with `get`. Virtual fields can't be searched, sorted or grouped. An editable virtual field needs `write.handler` (and `create.handler` if `create` is on), which decide how to store it: `defineListSource` refuses to start without them. See [[Form View]].
+The server publishes the `from` paths instead of the name, whole: `from: ['emails']` publishes every email with its `verified` flag, and a path such as `services` would publish password hashes, so name the narrowest paths you need. The list and form read the value with `get`. Virtual fields can't be searched, sorted or grouped. An editable virtual field needs `write.handler` (and `create.handler` if `create` is on), which decide how to store it: `defineListSource` refuses to start without them. See [[Form View]].
 
 ## Embedded fields
 
