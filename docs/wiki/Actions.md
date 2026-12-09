@@ -45,6 +45,21 @@ Like Odoo's wizards, an action can ask for values before it runs. Declare `param
 
 Params can also be `many2one` (needs `relation`; the server checks the id against the relation's scope) or `tags` (optional `relation` for suggestions), e.g. `{ name: 'groups', type: 'tags', relation: 'groups', required: true }` for "Add to groups".
 
+A `tags` param holds **strings (the labels), not ids**, and its relation only suggests them: the user can type a name that doesn't exist. Check the names in the handler and throw a `Meteor.Error` with a clear reason (shown in the dialog) before changing anything:
+
+```ts
+add_groups: {
+  maxRecords: 20000,
+  async run({ ids, params }) {
+    const names = params.groups.map((g) => g.toUpperCase());
+    const known = await Groups.find({ name: { $in: names } }).mapAsync((g) => g.name);
+    const unknown = names.filter((n) => !known.includes(n));
+    if (unknown.length) throw new Meteor.Error('unknown-group', `Unknown group: ${unknown.join(', ')}`);
+    /* ... */
+  },
+},
+```
+
 The dialog shows `confirm` (if any) above one input per param. `widget: 'password'` hides what is typed. `minLength`, `maxLength`, `required` and `sameAs` (must equal another param) are checked in the dialog, then again on the server by the same code, and the handler gets the clean values as `ctx.params`. Unknown keys are refused. If the server refuses (e.g. a password policy in your handler), the error shows in the dialog and what was typed stays. The package never logs or stores param values, but they travel as Meteor method arguments: if your app uses an APM or method logger (e.g. Monti APM), filter the action method's `params` there so passwords aren't recorded.
 
 The package never logs, stores or publishes param values; don't log them in your handler either.
@@ -78,6 +93,8 @@ The single method `mdv.<model>.action` receives `{ name, target }`, where the ta
 3. the count is capped at `maxRecords` (default 1,000).
 
 So `ids` only ever holds records the user can read. Write permissions beyond that belong in `run`.
+
+Over `maxRecords` (with ids, or after "Select all" on a big search) the action doesn't run at all and the user sees "At most N records per action". Raise `maxRecords` for actions meant to run on a whole search.
 
 The handler also gets `params`: the checked values of the action's `params` (`{}` without them).
 

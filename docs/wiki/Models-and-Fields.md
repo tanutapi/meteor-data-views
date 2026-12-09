@@ -66,7 +66,12 @@ const pictureAdapter = {
     up.on('end', (err, fileObj) => (err ? reject(err) : resolve(fileObj._id)));
     up.start();
   }),
-  src: (id) => ProfilePictures.findOne(id)?.link() ?? null,
+  // ostrio:files 2+: the client find() is async-only, so read the local cursor's collection.
+  // The file records must be published to the client (subscribe to the ids the form shows).
+  src: (id) => {
+    const doc = ProfilePictures.collection.findOne(id);
+    return doc ? ProfilePictures.link(doc) : null;
+  },
 };
 
 <Field name="profile.idFile" label="Picture" image={pictureAdapter} />
@@ -94,6 +99,8 @@ Filter on whether a value exists without ever sending it to the browser, e.g. us
 ```
 
 A presence-only field is left out of the publication, accepts only the `set` and `not set` operators (the server refuses `=`, `ilike` and the rest, so the value can't be guessed through searches), and can't be editable, sortable, grouped, aggregated, virtual or required. Don't put it in list columns or forms: it has no value on the client.
+
+`set` means the value is neither missing, `null` nor `''`; `not set` matches missing, `null` and `''`.
 
 ## Search-only fields
 
@@ -125,6 +132,11 @@ defineListSource({
 ```
 
 The handler gets the operator and the value already checked against the field's type (a list for `in` / `not in`), and the user id. It runs on every search, count, group, live list and "Select all" action that uses the field; the selector is ANDed with `scope` as usual. A search-only field is never published and can't be editable, sortable, grouped, aggregated, virtual or required. `defineListSource` refuses to start if a search-only field has no handler. Live lists only notice changes to this collection, not to the one the handler reads.
+
+Tips:
+- **Big id lists:** when the ids are most of the collection (e.g. "Trainee" is 11,600 of 11,700 users), return `{ _id: { $nin: others } }` with the smaller complement instead of a huge `$in`. Read the ids with `rawCollection().distinct(...)` and an index on the filter.
+- **Operators:** the client may send any operator valid for the field's type (the custom filter dialog offers them). Support the ones that make sense and throw `new Meteor.Error('mdv.bad-query', '...')` for the rest; the message is shown to the user.
+- **Typing in the search bar:** add the field to the search spec's `fields` with an `op`, e.g. `{ field: 'qualification', op: '=' }`, to offer "Search Qualification for: ...".
 
 ## Virtual fields
 
