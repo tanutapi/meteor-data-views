@@ -74,6 +74,27 @@ const pictureAdapter = {
 
 The widget shows a preview with Upload (Replace) and Remove. Uploading only sets the field; the record changes when the form is saved, so check the file in `write.handler` or `validate` (it exists, it is an image, the user uploaded it): the default save accepts any id. In development, `defineListSource` warns when an editable image field has neither. A discarded upload leaves an unused file for your app to clean up. `accept` and `maxBytes` are checked in the browser before uploading; check them on the upload server too. Image fields can't be searchable or sortable, and list cells are empty unless the column has a `render`.
 
+## Presence-only fields
+
+Filter on whether a value exists without ever sending it to the browser, e.g. users who have a password:
+
+```ts
+{ name: 'services.password.bcrypt', type: 'char', label: 'Password (bcrypt)', searchable: true, presenceOnly: true },
+{ name: 'services.password.argon2', type: 'char', label: 'Password (argon2)', searchable: true, presenceOnly: true },
+
+// search filters
+{ name: 'has_password', label: 'Has password', domain: [{ or: [
+  { field: 'services.password.bcrypt', op: 'set' },
+  { field: 'services.password.argon2', op: 'set' },
+] }] },
+{ name: 'no_password', label: 'No password', domain: [
+  { field: 'services.password.bcrypt', op: 'not set' },
+  { field: 'services.password.argon2', op: 'not set' },
+] },
+```
+
+A presence-only field is left out of the publication, accepts only the `set` and `not set` operators (the server refuses `=`, `ilike` and the rest, so the value can't be guessed through searches), and can't be editable, sortable, grouped, aggregated, virtual or required. Don't put it in list columns or forms: it has no value on the client.
+
 ## Virtual fields
 
 A field whose value isn't stored at its name, e.g. the first email of a Meteor user:

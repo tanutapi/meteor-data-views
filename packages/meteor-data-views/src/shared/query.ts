@@ -116,6 +116,9 @@ function conditionToSelector(model: ModelDef, cond: Condition): Record<string, u
   const field = getField(model, cond.field);
   if (!field || !field.searchable) throw new QueryError(`field "${cond.field}" is not searchable`);
   const name = field.name;
+  if (field.presenceOnly && cond.op !== 'set' && cond.op !== 'not set') {
+    throw new QueryError(`${name}: only "set" and "not set" are allowed`);
+  }
 
   switch (cond.op) {
     case '=':
@@ -219,6 +222,7 @@ export function normalizePaging(
 export function modelProjection(model: ModelDef): Record<string, 1> {
   const out: Record<string, 1> = {};
   for (const f of model.fields) {
+    if (f.presenceOnly) continue; // filtered on, never published
     if (f.virtual) for (const p of f.virtual.from) out[p] = 1;
     else out[f.name] = 1;
   }

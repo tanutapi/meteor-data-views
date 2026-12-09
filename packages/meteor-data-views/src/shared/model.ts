@@ -85,6 +85,13 @@ export interface FieldDef {
   maxItems?: number;
   /** Not stored at `name`; see VirtualField. */
   virtual?: VirtualField;
+  /**
+   * Filter on whether the value exists, without ever sending it to the browser,
+   * e.g. `services.password` ("has a password"). The field is never published,
+   * accepts only the `set` / `not set` operators, and can't be edited, sorted,
+   * grouped or aggregated. Needs `searchable: true`.
+   */
+  presenceOnly?: boolean;
 }
 
 export interface ModelDef {
@@ -134,6 +141,13 @@ export function defineModel(model: ModelDef): ModelDef {
       }
     } else {
       addStored(field.name, field.name);
+    }
+    if (field.presenceOnly) {
+      if (!field.searchable || field.editable || field.sortable || field.aggregate || field.virtual || field.required) {
+        throw new Error(
+          `meteor-data-views: presence-only field "${field.name}" must be searchable and can't be editable, sortable, aggregated, virtual or required`,
+        );
+      }
     }
     if (field.type === 'image' && (field.searchable || field.sortable)) {
       throw new Error(`meteor-data-views: image field "${field.name}" can't be searchable or sortable`);

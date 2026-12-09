@@ -136,3 +136,35 @@ describe('image fields', () => {
     expect(() => defineModel({ name: 'img.bad', fields: [{ name: 'photo', type: 'image', searchable: true }] })).toThrow(/image/);
   });
 });
+
+describe('presence-only fields', () => {
+  const m = defineModel({
+    name: 'presence.test',
+    fields: [
+      { name: 'username', type: 'char', searchable: true },
+      { name: 'services.password.bcrypt', type: 'char', searchable: true, presenceOnly: true },
+    ],
+  });
+  const f = m.fields[1];
+
+  it('is never published', () => {
+    expect(modelProjection(m)).toEqual({ username: 1 });
+  });
+
+  it('allows only set and not set', () => {
+    expect(domainToSelector(m, [{ field: f.name, op: 'set' }])).toEqual({ 'services.password.bcrypt': { $nin: [null, ''] } });
+    expect(domainToSelector(m, [{ field: f.name, op: 'not set' }])).toEqual({ 'services.password.bcrypt': { $in: [null, ''] } });
+    expect(() => domainToSelector(m, [{ field: f.name, op: '=', value: '$2b$10' }])).toThrow(/only "set"/);
+    expect(() => domainToSelector(m, [{ field: f.name, op: 'ilike', value: '$2' }])).toThrow(/only "set"/);
+    expect(isGroupable(f)).toBe(false);
+  });
+
+  it('refuses unsafe combinations', () => {
+    const bad = (extra: object) => () =>
+      defineModel({ name: 'p.bad', fields: [{ name: 'secret', type: 'char', presenceOnly: true, searchable: true, ...extra }] });
+    expect(bad({ editable: true })).toThrow(/presence-only/);
+    expect(bad({ sortable: true })).toThrow(/presence-only/);
+    expect(bad({ searchable: false })).toThrow(/presence-only/);
+    expect(bad({})).not.toThrow();
+  });
+});

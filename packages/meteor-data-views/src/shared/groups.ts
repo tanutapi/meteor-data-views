@@ -30,7 +30,7 @@ const GROUPABLE = new Set(['char', 'selection', 'boolean', 'integer', 'date', 'd
 
 /** A field can be grouped on when it is searchable and of a groupable type. */
 export function isGroupable(field: FieldDef | undefined): field is FieldDef {
-  return !!field && !!field.searchable && GROUPABLE.has(field.type);
+  return !!field && !!field.searchable && !field.presenceOnly && GROUPABLE.has(field.type);
 }
 
 export function groupableField(model: ModelDef, name: string): FieldDef {
