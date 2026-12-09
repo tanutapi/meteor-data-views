@@ -65,8 +65,11 @@ export type ActionTarget = { ids: string[] } | { domain: Domain };
 export interface ActionResult {
   /** Short text shown to the user after the action, e.g. "3 contacts updated". */
   message?: string;
-  /** A file the browser should download, e.g. a CSV export. */
-  download?: { filename: string; content: string; mimeType?: string };
+  /**
+   * A file the browser should download, e.g. a CSV export. For a binary file
+   * such as .xlsx, send the bytes base64-encoded and set `base64: true`.
+   */
+  download?: { filename: string; content: string; mimeType?: string; base64?: boolean };
   /** Set to false if the list doesn't need reloading. Default true. */
   reload?: boolean;
 }

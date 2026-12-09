@@ -11,7 +11,17 @@ import { useIsSmall } from './useIsSmall';
 
 /** An action that runs in the browser instead of calling the server. */
 export interface ClientAction extends ActionDef {
-  run: (target: ActionTarget, count: number, params: RecordValues) => Promise<ActionResult | void> | ActionResult | void;
+  run: (
+    target: ActionTarget,
+    count: number,
+    params: RecordValues,
+  ) => Promise<ActionResult | void> | ActionResult | void;
+  /**
+   * Doesn't act on records, e.g. "Import" or "Batch register": shown in the ⚙
+   * menu while nothing is selected (like Odoo's cog next to the list title) and
+   * hidden once rows are ticked. `run` gets `{ ids: [] }` and a count of 0.
+   */
+  noSelection?: boolean;
 }
 
 export interface SelectionActionsProps {
@@ -31,9 +41,10 @@ export interface SelectionActionsProps {
   onDone?: (action: ActionDef, result: ActionResult) => void;
 }
 
-/** Starts a browser download of text content. */
-export function downloadFile(filename: string, content: string, mimeType = 'text/plain;charset=utf-8') {
-  const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
+/** Starts a browser download of text content, or of base64-encoded bytes with `base64`. */
+export function downloadFile(filename: string, content: string, mimeType = 'text/plain;charset=utf-8', base64 = false) {
+  const body: BlobPart = base64 ? base64ToBytes(content) : content;
+  const url = URL.createObjectURL(new Blob([body], { type: mimeType }));
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
@@ -41,6 +52,13 @@ export function downloadFile(filename: string, content: string, mimeType = 'text
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function base64ToBytes(b64: string): Uint8Array<ArrayBuffer> {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(new ArrayBuffer(bin.length));
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
 }
 
 /** Runs one of the model's server actions on a target, with the values of its `params`. */
@@ -105,7 +123,10 @@ export function SelectionActions({
   }, [toast]);
 
   const count = selection.count(total);
-  const all: ActionDef[] = [...(model.actions ?? []), ...extraActions];
+  const globalActions = extraActions.filter((a) => a.noSelection);
+  const all: ActionDef[] = selection.isEmpty
+    ? globalActions
+    : [...(model.actions ?? []), ...extraActions.filter((a) => !a.noSelection)];
   const buttons = small ? [] : all.filter((a) => a.display === 'button');
   const menu = groupActions(small ? all : all.filter((a) => a.display !== 'button'));
 
@@ -117,15 +138,18 @@ export function SelectionActions({
     setDialogError(null);
     let keepDialog = false;
     try {
-      const target = selection.target(domain);
+      const target: ActionTarget = (action as ClientAction).noSelection ? { ids: [] } : selection.target(domain);
       const client = extraActions.find((a) => a.name === action.name);
       const result: ActionResult =
         (client
-          ? await client.run(target, count, params)
+          ? await client.run(target, client.noSelection ? 0 : count, params)
           : await runServerAction(model, action.name, target, action.params?.length ? params : undefined)) ?? {};
-      if (result.download) downloadFile(result.download.filename, result.download.content, result.download.mimeType);
+      if (result.download) {
+        const d = result.download;
+        downloadFile(d.filename, d.content, d.mimeType, d.base64);
+      }
       if (result.message) setToast({ text: result.message });
-      if (result.reload !== false) selection.clear();
+      if (result.reload !== false && !(action as ClientAction).noSelection) selection.clear();
       onDone?.(action, result);
     } catch (e) {
       // A wizard stays open on errors, so what was typed isn't lost.
@@ -146,53 +170,8 @@ export function SelectionActions({
     else void execute(action);
   };
 
-  const toastEl = toast && (
-    <div className={`mdv-toast${toast.error ? ' is-error' : ''}`} role="status">
-      {toast.text}
-    </div>
-  );
-
-  if (selection.isEmpty) return toastEl || null;
-
-  return (
-    <div className="mdv-selection">
-      <span className="mdv-selection-box">
-        {selection.allSelected ? (
-          <span>
-            All <b>{fmt.format(total)}</b> selected
-          </span>
-        ) : (
-          <span>
-            <b>{fmt.format(selection.ids.length)}</b> selected
-          </span>
-        )}
-        {showSelectAll && (
-          <button
-            type="button"
-            className="mdv-selection-all"
-            title="Select all records matching the search"
-            onClick={selection.selectAll}
-          >
-            {small ? 'All' : <>{ACTION_ICONS.arrow} Select all {fmt.format(total)}</>}
-          </button>
-        )}
-        <button type="button" className="mdv-selection-clear" title="Unselect all" onClick={selection.clear}>
-          {ACTION_ICONS.close}
-        </button>
-      </span>
-
-      {buttons.map((a) => (
-        <button
-          key={a.name}
-          type="button"
-          className={`mdv-btn${a.danger ? ' mdv-btn-danger-outline' : ''}`}
-          disabled={busy}
-          onClick={() => start(a)}
-        >
-          {a.icon && ACTION_ICONS[a.icon]} {a.label}
-        </button>
-      ))}
-
+  const menuEl = (
+    <>
       {menu.length > 0 && (
         <div className="mdv-actions" ref={menuRef}>
           <button
@@ -230,7 +209,10 @@ export function SelectionActions({
           )}
         </div>
       )}
-
+    </>
+  );
+  const dialogEl = (
+    <>
       {pending && (
         <ActionDialog
           action={pending}
@@ -241,6 +223,74 @@ export function SelectionActions({
           onCancel={() => !busy && setPending(null)}
         />
       )}
+    </>
+  );
+
+  const toastEl = toast && (
+    <div className={`mdv-toast${toast.error ? ' is-error' : ''}`} role="status">
+      {toast.text}
+    </div>
+  );
+
+  if (selection.isEmpty) {
+    if (globalActions.length === 0) return toastEl || null;
+    return (
+      <div className="mdv-selection mdv-selection-empty">
+        {menuEl}
+        {dialogEl}
+        {toastEl}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mdv-selection">
+      <span className="mdv-selection-box">
+        {selection.allSelected ? (
+          <span>
+            All <b>{fmt.format(total)}</b> selected
+          </span>
+        ) : (
+          <span>
+            <b>{fmt.format(selection.ids.length)}</b> selected
+          </span>
+        )}
+        {showSelectAll && (
+          <button
+            type="button"
+            className="mdv-selection-all"
+            title="Select all records matching the search"
+            onClick={selection.selectAll}
+          >
+            {small ? (
+              'All'
+            ) : (
+              <>
+                {ACTION_ICONS.arrow} Select all {fmt.format(total)}
+              </>
+            )}
+          </button>
+        )}
+        <button type="button" className="mdv-selection-clear" title="Unselect all" onClick={selection.clear}>
+          {ACTION_ICONS.close}
+        </button>
+      </span>
+
+      {buttons.map((a) => (
+        <button
+          key={a.name}
+          type="button"
+          className={`mdv-btn${a.danger ? ' mdv-btn-danger-outline' : ''}`}
+          disabled={busy}
+          onClick={() => start(a)}
+        >
+          {a.icon && ACTION_ICONS[a.icon]} {a.label}
+        </button>
+      ))}
+
+      {menuEl}
+
+      {dialogEl}
       {toastEl}
     </div>
   );

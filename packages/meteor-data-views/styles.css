@@ -572,6 +572,14 @@
   min-width: 160px;
 }
 
+/* "New" and the ⚙ / selection controls on one line. */
+.mdv-control-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
 .mdv-control-panel-title {
   font-size: 18px;
   font-weight: 500;
@@ -1879,7 +1887,7 @@
     max-width: none;
   }
 
-  .mdv-control-panel-left:has(.mdv-selection) .mdv-control-panel-title {
+  .mdv-control-panel-left:has(.mdv-selection:not(.mdv-selection-empty)) .mdv-control-panel-title {
     display: none;
   }
 

@@ -2,11 +2,14 @@
 
 All notable changes to `@tanutapi/meteor-data-views`. Entries marked **Requires app change** only take effect after you change your app code.
 
-## Unreleased
+## 0.9.0
 
+- New: `noSelection` browser actions (`extraActions`) show in a ⚙ menu while no row is selected, for actions that don't act on records (e.g. batch register, import).
+- New: `download.base64` in an action result downloads binary files such as .xlsx (content sent base64-encoded).
 - New: `{count:user:users}` in an action's `confirm` text picks the singular or plural word.
 - New: `searchOnly` fields with a server `search` handler on `defineListSource`, to filter on data from other collections (e.g. users with a qualification or a role). Never published.
 - New: action params of type `many2one` and `tags` with a `relation` (a picker in the dialog; many2one ids are checked against the relation).
+- Fix: the control panel's actions (e.g. New and ⚙) sit on one line, and on phones the title stays visible while only the no-selection ⚙ menu shows.
 
 ## 0.8.0
 
