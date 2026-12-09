@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { expandPaths, getPath, isValidFieldPath, pathsOverlap } from './path';
+import { expandPaths, getPath, isValidFieldPath, pathsOverlap, withPathsSet } from './path';
 import { modelProjection, domainToSelector, sortToMongo } from './query';
 import { defineModel } from './model';
 
@@ -63,5 +63,22 @@ describe('models with dotted fields', () => {
       defineModel({ name: 'x', fields: [{ name: 'profile', type: 'char' }, { name: 'profile.name', type: 'char' }] }),
     ).toThrow(/overlap/);
     expect(() => defineModel({ name: 'x', fields: [{ name: 'emails.0.address', type: 'char' }] })).toThrow(/invalid/);
+  });
+});
+
+describe('withPathsSet', () => {
+  it('sets plain and dotted keys on a copy, keeping siblings', () => {
+    const doc = { _id: 'a', companyId: 'c1', profile: { name: 'A', role: 'x' }, when: new Date(0) };
+    const out = withPathsSet(doc, { companyId: 'c2', 'profile.name': 'B', 'extra.deep': 1 });
+    expect(out).toEqual({ _id: 'a', companyId: 'c2', profile: { name: 'B', role: 'x' }, extra: { deep: 1 }, when: new Date(0) });
+    expect(doc.companyId).toBe('c1');
+    expect(doc.profile.name).toBe('A');
+  });
+
+  it('replaces a scalar parent and refuses bad paths', () => {
+    expect(withPathsSet({ profile: 'x' }, { 'profile.name': 'B' })).toEqual({ profile: { name: 'B' } });
+    expect(() => withPathsSet({}, { '__proto__.polluted': 1 })).toThrow();
+    expect(() => withPathsSet({}, { $where: 1 })).toThrow();
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });
 });

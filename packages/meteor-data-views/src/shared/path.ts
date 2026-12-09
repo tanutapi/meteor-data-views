@@ -59,3 +59,35 @@ export function expandPaths(values: Record<string, unknown>): Record<string, unk
   }
   return out;
 }
+
+function clonePlain(value: unknown): unknown {
+  if (value instanceof Date) return new Date(value.getTime());
+  if (Array.isArray(value)) return value.map(clonePlain);
+  if (value !== null && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) out[k] = clonePlain(v);
+    return out;
+  }
+  return value;
+}
+
+/**
+ * A copy of `doc` with each dotted key of `values` set, like Mongo's `$set`
+ * (missing parents become objects). Used to check a change against `scope`
+ * before saving it. Keys must already be valid field paths.
+ */
+export function withPathsSet(doc: Record<string, unknown>, values: Record<string, unknown>): Record<string, unknown> {
+  const out = clonePlain(doc) as Record<string, unknown>;
+  for (const [key, value] of Object.entries(values)) {
+    if (!isValidFieldPath(key)) throw new Error(`meteor-data-views: invalid field path "${key}"`);
+    const segs = key.split('.');
+    let cur = out;
+    for (const seg of segs.slice(0, -1)) {
+      const next = Object.prototype.hasOwnProperty.call(cur, seg) ? cur[seg] : undefined;
+      if (next === null || typeof next !== 'object' || Array.isArray(next) || next instanceof Date) cur[seg] = {};
+      cur = cur[seg] as Record<string, unknown>;
+    }
+    cur[segs[segs.length - 1]] = clonePlain(value);
+  }
+  return out;
+}

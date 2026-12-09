@@ -3,6 +3,12 @@ name: Publish to npm
 # Publishes packages/meteor-data-views when a GitHub release is published.
 # Uses npm trusted publishing (OIDC): no npm token is stored in GitHub, and
 # npm records provenance for every version.
+#
+# Two jobs: `build` installs dependencies and builds the tarball without any
+# publish rights, so an install script in a dependency can't mint the npm
+# token. `publish` only uploads that tarball. It runs in the `npm` environment:
+# add a required reviewer to it in Settings > Environments, and name the
+# environment in the trusted publisher settings on npmjs.com.
 
 on:
   release:
@@ -10,32 +16,29 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Pack and check only, do not publish'
+        description: 'Pack and check only, do not publish (a real publish only runs from main)'
         type: boolean
         default: true
 
 permissions:
   contents: read
-  id-token: write # needed for npm trusted publishing and provenance
 
 concurrency: npm-publish
 
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: packages/meteor-data-views
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
-
-      - name: Use npm 11.5.1 or later (required for trusted publishing)
-        run: npm install -g npm@latest && npm --version
 
       - name: Check the release tag matches package.json
         if: github.event_name == 'release'
@@ -53,15 +56,48 @@ jobs:
       - run: npm test
       - run: npm run build
 
-      - name: Show what will be published
-        run: npm pack --dry-run
+      - name: Pack
+        run: |
+          npm pack --dry-run
+          mkdir -p ../../out
+          npm pack --ignore-scripts --pack-destination ../../out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: out/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    # A release, or a manual run from main with dry_run unticked.
+    if: github.event_name == 'release' || (github.ref == 'refs/heads/main' && inputs.dry_run == false)
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # needed for npm trusted publishing and provenance
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Use a pinned npm (11.5.1 or later is required for trusted publishing)
+        run: npm install -g --ignore-scripts npm@11.21.3 && npm --version
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+          path: out
 
       - name: Publish
-        if: github.event_name == 'release' || inputs.dry_run == false
         run: |
-          VERSION=$(node -p "require('./package.json').version")
+          TARBALL=$(ls out/*.tgz)
+          VERSION=$(tar -xOzf "$TARBALL" package/package.json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version")
           case "$VERSION" in
             *-*) TAG=next ;;
             *)   TAG=latest ;;
           esac
-          npm publish --access public --provenance --tag "$TAG"
+          npm publish "$TARBALL" --access public --provenance --tag "$TAG" --ignore-scripts

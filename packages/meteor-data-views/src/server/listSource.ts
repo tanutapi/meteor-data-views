@@ -29,7 +29,7 @@ import {
   type WriteParams,
 } from '../shared/record';
 import { checkActionHandlers, checkActionParams, isActionTarget, type ActionResult, type ActionTarget } from '../shared/actions';
-import { expandPaths } from '../shared/path';
+import { expandPaths, getPath, withPathsSet } from '../shared/path';
 import { relationAllows } from './relation';
 import { fieldLabel } from '../shared/model';
 import { isLiveKey, LIVE_SIGNAL_COLLECTION, livePublicationName, liveWatchedFields } from '../shared/live';
@@ -137,6 +137,27 @@ export interface ActionHandler<T extends { _id: string }> {
 }
 
 const defaultScope = (userId: string | null) => (userId ? {} : null);
+
+interface ScopeMatcher {
+  documentMatches(doc: unknown): { result: boolean };
+}
+
+/**
+ * Minimongo's matcher for a scope selector, to test a record before it is saved.
+ * `null` when minimongo isn't loaded or can't run the selector (e.g. `$where`,
+ * `$text`); callers then check the saved record in the database instead.
+ */
+function scopeMatcher(scopeSelector: Selector): ScopeMatcher | null {
+  const Minimongo = (globalThis as any).Package?.minimongo?.Minimongo;
+  if (!Minimongo?.Matcher) return null;
+  try {
+    return new Minimongo.Matcher(scopeSelector) as ScopeMatcher;
+  } catch {
+    return null;
+  }
+}
+
+const OUT_OF_SCOPE = 'This change would move the record outside what you can read';
 
 /**
  * Registers the endpoints a list view needs:
@@ -365,12 +386,41 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
         if (Object.keys(values).length === 0) return;
         await checkRelations(values, this.userId);
         await write.validate?.(values, doc, this.userId);
+        const scoped = withScope(scopeSelector, { _id: params.id }) as Mongo.Selector<T>;
+        const stillVisible = async () =>
+          !!(await collection.findOneAsync(scoped, { fields: { _id: 1 } } as any));
         if (write.handler) {
           await write.handler(values, doc, this.userId);
+          // The handler saved it its own way; like create.handler, its change is left in place.
+          if (!(await stillVisible())) throw new Meteor.Error('mdv.forbidden', OUT_OF_SCOPE);
           return;
         }
+        // The saved record must still match `scope`, or a user could move it out of
+        // their reach, e.g. into another company by changing an editable companyId.
+        const before = (await collection.findOneAsync(scoped)) as Record<string, unknown> | undefined;
+        if (!before) throw new Meteor.Error('mdv.not-found', 'This record does not exist or you cannot read it');
+        const matcher = scopeMatcher(scopeSelector);
+        if (matcher && !matcher.documentMatches(withPathsSet(before, values)).result) {
+          throw new Meteor.Error('mdv.forbidden', OUT_OF_SCOPE);
+        }
         // Dotted keys (`profile.name`) set one embedded field and keep its siblings.
-        await collection.updateAsync({ _id: params.id } as Mongo.Selector<T>, { $set: values } as any);
+        const n = await collection.updateAsync(scoped, { $set: values } as any);
+        if (!n) throw new Meteor.Error('mdv.not-found', 'This record does not exist or you cannot read it');
+        if (!matcher && !(await stillVisible())) {
+          // No matcher for this scope: undo the change, then refuse it.
+          const $set: Record<string, unknown> = {};
+          const $unset: Record<string, ''> = {};
+          for (const k of Object.keys(values)) {
+            const old = getPath(before, k);
+            if (old === undefined) $unset[k] = '';
+            else $set[k] = old;
+          }
+          await collection.updateAsync({ _id: params.id } as Mongo.Selector<T>, {
+            ...(Object.keys($set).length ? { $set } : {}),
+            ...(Object.keys($unset).length ? { $unset } : {}),
+          } as any);
+          throw new Meteor.Error('mdv.forbidden', OUT_OF_SCOPE);
+        }
       },
     });
   }
@@ -403,9 +453,18 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
         await create.validate?.(values, this.userId);
         const serverValues = (await create.defaults?.(this.userId)) ?? {};
         const merged = { ...values, ...serverValues };
-        const id = create.handler
-          ? await create.handler(merged, this.userId)
-          : await collection.insertAsync(expandPaths(merged) as any);
+        let id: string;
+        if (create.handler) {
+          id = await create.handler(merged, this.userId);
+        } else {
+          const newDoc = expandPaths(merged);
+          // Refuse before inserting, so an out-of-scope record never exists, even briefly.
+          const matcher = scopeMatcher(scopeSelector);
+          if (matcher && !matcher.documentMatches(newDoc).result) {
+            throw new Meteor.Error('mdv.forbidden', 'The new record would be outside what you can read');
+          }
+          id = await collection.insertAsync(newDoc as any);
+        }
         if (typeof id !== 'string' || !id) throw new Meteor.Error('mdv.create-failed', 'The record was not created');
         const visible = await collection.findOneAsync(
           withScope(scopeSelector, { _id: id }) as Mongo.Selector<T>,
