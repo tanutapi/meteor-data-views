@@ -25,7 +25,7 @@ export const PartnerModel = defineModel({
 
 - `display: 'button'` shows it next to the pill; otherwise it goes in the ⚙ menu, where `group` adds dividers.
 - Icons: `trash`, `download`, `copy`, `check`, `archive`, `edit`, `user`, `building`.
-- `confirm` opens a modal first (`{count}` is filled in).
+- `confirm` opens a modal first (`{count}` is filled in; `{count:record:records}` adds the singular or plural word).
 - `params` asks for input first (a wizard, see below).
 - `invisible(values)` hides the action in the form's ⚙ menu and on `<HeaderButton>` for records where it doesn't apply, e.g. Archive on an archived record. Lists always show it; the handler still decides.
 

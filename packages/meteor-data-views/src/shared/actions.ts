@@ -23,7 +23,7 @@ export interface ActionDef {
   group?: string;
   /** Shown in red, e.g. Delete. */
   danger?: boolean;
-  /** Ask before running. `{count}` is replaced by the number of records. */
+  /** Ask before running. `{count}` is replaced by the number of records; `{count:record:records}` adds the right word. */
   confirm?: string;
   /**
    * Inputs the user fills in before the action runs (a wizard, like Odoo's
@@ -189,8 +189,15 @@ export function checkActionHandlers(
   }
 }
 
+/**
+ * Fills in `{count}` (e.g. "1,234"), and `{count:user:users}` with the singular or
+ * plural word after the number ("1 user", "3 users").
+ */
 export function confirmText(action: Pick<ActionDef, 'confirm'>, count: number): string {
-  return (action.confirm ?? '').replace(/\{count\}/g, count.toLocaleString());
+  const n = count.toLocaleString();
+  return (action.confirm ?? '')
+    .replace(/\{count:([^:{}]*):([^:{}]*)\}/g, (_m, one: string, many: string) => `${n} ${count === 1 ? one : many}`)
+    .replace(/\{count\}/g, n);
 }
 
 /** Splits menu actions into groups, keeping the declared order. */

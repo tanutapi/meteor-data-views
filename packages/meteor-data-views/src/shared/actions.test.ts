@@ -124,3 +124,11 @@ describe('relation params', () => {
     expect(bad([{ name: 'p', type: 'char', relation: 'x' }])).toThrow(/take a relation/);
   });
 });
+
+describe('confirm plurals', () => {
+  it('picks the singular or plural word', () => {
+    const a = { confirm: 'Add {count:user:users} to the groups? ({count})' };
+    expect(confirmText(a, 1)).toBe('Add 1 user to the groups? (1)');
+    expect(confirmText(a, 1234)).toBe(`Add ${(1234).toLocaleString()} users to the groups? (${(1234).toLocaleString()})`);
+  });
+});
