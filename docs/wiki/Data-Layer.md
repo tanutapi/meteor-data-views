@@ -13,6 +13,7 @@ defineListSource({
   actions: { /* see Actions */ },
   write: { /* see Form View */ },
   create: { /* see Form View */ },
+  live: true, // see Live Lists
 });
 ```
 
@@ -27,6 +28,7 @@ It registers, for model `res.partner`:
 | `ui-next.res.partner.groups` | method | Group rows and counts (Mongo aggregation) |
 | `ui-next.res.partner.action` | method | Runs a model action, see [[Actions]] |
 | `ui-next.res.partner.write` / `.create` | methods | Form saves, when `write` / `create` are set, see [[Form View]] |
+| `ui-next.res.partner.live` | publication | Change signals for live lists, when `live` is set, see [[Live Lists]] |
 
 Every one of them applies `scope`.
 
@@ -42,9 +44,11 @@ const list = useListSource(PartnerModel, Partners, {
   enabled: true,      // false skips loading, e.g. while the list is grouped
   refreshKey,         // change it to reload, e.g. after an action
   aggregates: true,   // footer totals for aggregate fields, once per search (default true)
+  live: 'auto',       // optional: true / 'auto' / 'notify', see [[Live Lists]]
 });
 // list.rows, list.total, list.aggregates, list.offset, list.limit, list.loading, list.error
 // list.next(), list.previous(), list.setOffset(n), list.refresh()
+// list.live: { mode, changed, version, polling, newIds, goneIds } when live is on
 ```
 
 `useListGroups` does the same for grouped lists. `<ListView>` uses it for you.

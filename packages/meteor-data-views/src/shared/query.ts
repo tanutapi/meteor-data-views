@@ -42,6 +42,12 @@ export interface ListParams {
   limit?: number;
   /** Also return totals of the model's aggregate fields over the whole search. */
   aggregates?: boolean;
+  /**
+   * Live lists: ids from the previous page. The answer's `gone` lists those that
+   * no longer match the search (deleted or filtered out), not those that only
+   * moved to another page.
+   */
+  previousIds?: string[];
 }
 
 export interface ListPage {
@@ -49,6 +55,8 @@ export interface ListPage {
   ids: string[];
   /** Present when asked for and the model has aggregate fields. */
   aggregates?: Record<string, number | null>;
+  /** Present when `previousIds` was sent. */
+  gone?: string[];
 }
 
 export class QueryError extends Error {

@@ -9,6 +9,8 @@ A list loads in two steps:
 
 Rows on the page stay reactive (edits show at once, deleted rows drop out), but records created by others don't shift the page. They appear after **Refresh** or a page change. Open groups in a grouped list load the same way.
 
+Lists that should follow the database can opt in to [[Live Lists]] instead, which update by themselves or show a Reload pill.
+
 ## Changing a filter or sort goes back to page 1
 
 Any change to the search or the sort resets the offset.

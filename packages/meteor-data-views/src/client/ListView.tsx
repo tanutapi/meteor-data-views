@@ -86,6 +86,8 @@ interface Ctx {
   stickyLeft: number[];
   allSelected: boolean;
   refreshKey: unknown;
+  /** Live lists: the parent list's live version, so open groups reload with it. */
+  liveVersion: number | null;
   /** Number of table columns: checkbox, data columns and the column-menu column. */
   colCount: number;
   /** Whether rows end with an empty cell under the column menu. */
@@ -245,6 +247,14 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
     onSortChange([{ field: col.field.name, dir }]);
   };
 
+  // Live lists: drop records that were deleted or filtered out from the selection.
+  const goneIds = list.live?.goneIds;
+  useEffect(() => {
+    if (!goneIds?.size || allSelected) return;
+    if (selectionIds.some((id) => goneIds.has(id))) setSelection(selectionIds.filter((id) => !goneIds.has(id)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [goneIds]);
+
   const ctx: Ctx = {
     model,
     collection,
@@ -258,6 +268,7 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
     stickyLeft,
     allSelected,
     refreshKey,
+    liveVersion: list.live ? list.live.version : null,
     firstAggregate,
     setGroupTotals,
     colCount,
@@ -270,6 +281,13 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
         className={`uin-list${list.loading && !grouped ? ' is-loading' : ''}${className ? ` ${className}` : ''}`}
         style={maxHeight !== undefined ? { maxHeight } : undefined}
       >
+        {list.live?.changed && (
+          <div className="uin-list-live">
+            <button type="button" className="uin-list-live-pill" role="status" onClick={list.refresh}>
+              <span>This list has changed.</span> <strong>Reload</strong>
+            </button>
+          </div>
+        )}
         <table className="uin-list-table">
           <thead>
             <tr ref={headRowRef}>
@@ -317,7 +335,7 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
             {grouped ? (
               <GroupLevel domain={domain} level={0} />
             ) : list.rows.length > 0 ? (
-              list.rows.map((row) => <Row key={row._id} row={row} level={0} />)
+              list.rows.map((row) => <Row key={row._id} row={row} level={0} isNew={!!list.live?.newIds.has(row._id)} />)
             ) : (
               !list.loading && (
                 <tr className="uin-list-empty">
@@ -348,12 +366,12 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
   );
 }
 
-function Row({ row, level }: { row: any; level: number }) {
+function Row({ row, level, isNew = false }: { row: any; level: number; isNew?: boolean }) {
   const { columns, selected, toggleRow, onRowClick, stickyLeft, allSelected, hasOptional } = useCtx();
   const isSelected = allSelected || selected.has(row._id);
   return (
     <tr
-      className={`uin-list-row${isSelected ? ' is-selected' : ''}${onRowClick ? ' is-clickable' : ''}`}
+      className={`uin-list-row${isSelected ? ' is-selected' : ''}${onRowClick ? ' is-clickable' : ''}${isNew ? ' is-new' : ''}`}
       onClick={() => onRowClick?.(row)}
     >
       <td
@@ -387,9 +405,9 @@ function Row({ row, level }: { row: any; level: number }) {
 }
 
 function GroupLevel({ domain, level }: { domain: Domain; level: number }) {
-  const { model, groupBy, colCount, refreshKey, setGroupTotals } = useCtx();
+  const { model, groupBy, colCount, refreshKey, liveVersion, setGroupTotals } = useCtx();
   const field = groupBy[level];
-  const groups = useListGroups(model, { domain, groupBy: field, refreshKey });
+  const groups = useListGroups(model, { domain, groupBy: field, refreshKey, liveVersion });
   const fieldDef = getField(model, field);
   const totals = groups.loading ? undefined : groups.aggregates ?? null;
   useEffect(() => {
@@ -468,12 +486,19 @@ function GroupRow({ group, label, domain, level }: { group: ListGroup; label: st
 }
 
 function GroupRecords({ domain, level }: { domain: Domain; level: number }) {
-  const { model, collection, sort, groupLimit, colCount, refreshKey } = useCtx();
-  const list = useListSource(model, collection, { domain, sort, limit: groupLimit, refreshKey, aggregates: false });
+  const { model, collection, sort, groupLimit, colCount, refreshKey, liveVersion } = useCtx();
+  const list = useListSource(model, collection, {
+    domain,
+    sort,
+    limit: groupLimit,
+    refreshKey,
+    aggregates: false,
+    liveVersion,
+  });
   return (
     <>
       {list.rows.map((row) => (
-        <Row key={row._id} row={row} level={level} />
+        <Row key={row._id} row={row} level={level} isNew={!!list.live?.newIds.has(row._id)} />
       ))}
       {list.total > list.limit && (
         <tr className="uin-list-group-pager">

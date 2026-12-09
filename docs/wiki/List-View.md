@@ -40,6 +40,10 @@ return (
 );
 ```
 
+## Live mode
+
+Set `live` on `useListSource` (and on `defineListSource`) to keep the list current while records change: see [[Live Lists]].
+
 ## Columns
 
 Values are formatted by field type: numbers right-aligned with 2 decimals for `float` / `monetary`, selection labels, read-only checkboxes for booleans, local dates.

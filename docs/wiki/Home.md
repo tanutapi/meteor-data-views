@@ -19,6 +19,7 @@ _The Contacts list in the Meteor 3.6.2 demo app (`examples/demo`), with 5,000 se
 | [[Search View]] | Search spec, facets, autocomplete, date filters, custom filters |
 | [[Favorites]] | Saved searches per user |
 | [[List View]] | Columns, sorting, sticky header, selection, pager, grouping, totals, optional columns |
+| [[Live Lists]] | Opt-in live mode: lists that follow the database, automatically or with a Reload pill |
 | [[Actions]] | The selection bar, the ⚙ Actions menu and server handlers |
 | [[Form View]] | Opening, editing and creating records; server write and create checks |
 | [[Routing]] | URLs per record and guarding the browser's back button |
@@ -37,6 +38,7 @@ _The Contacts list in the Meteor 3.6.2 demo app (`examples/demo`), with 5,000 se
 | 6 | Phone layout and dark mode | Done |
 | 7 | Search and list polish: date filters, group sums and footer totals, optional columns, favorites, custom filters | Done |
 | 8 | Form view: open, edit, create, record pager, statusbar, notebook, server checks, URL routes | Done (lib 0.5.0) |
+| 9 | Live mode for the list view (auto or notify) | Done (lib 0.6.0) |
 | - | Later: relational fields, inline list editing, kanban view | Ideas |
 
 All finished steps were verified in the Meteor demo app.

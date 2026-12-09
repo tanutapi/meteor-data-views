@@ -29,6 +29,7 @@ import {
   type WriteParams,
 } from '../shared/record';
 import { checkActionHandlers, isActionTarget, type ActionResult, type ActionTarget } from '../shared/actions';
+import { isLiveKey, LIVE_SIGNAL_COLLECTION, livePublicationName, liveWatchedFields } from '../shared/live';
 
 type Selector = Record<string, unknown>;
 
@@ -55,6 +56,24 @@ export interface ListSourceOptions<T extends { _id: string }> {
   write?: WriteOptions<T>;
   /** Turns on method `ui-next.<model>.create` for the form view's New button. */
   create?: CreateOptions;
+  /**
+   * Turns on publication `ui-next.<model>.live` for lists with `live` set: it
+   * watches the records matching the list's search and tells the client when
+   * they change, so rows, counts and totals stay current. `true` uses the defaults.
+   */
+  live?: boolean | LiveOptions;
+}
+
+export interface LiveOptions {
+  /** At most one signal per this many milliseconds per list. Default 300. */
+  throttleMs?: number;
+  /**
+   * Above this many matching records the server stops watching each record and
+   * polls the count instead (only additions and removals are noticed). Default 10,000.
+   */
+  maxWatched?: number;
+  /** Poll interval when over `maxWatched`. Default 10,000 ms. */
+  pollMs?: number;
 }
 
 export interface WriteOptions<T extends { _id: string }> {
@@ -96,14 +115,14 @@ export interface ActionHandler<T extends { _id: string }> {
 const defaultScope = (userId: string | null) => (userId ? {} : null);
 
 /**
- * Registers the two endpoints a list view needs:
+ * Registers the endpoints a list view needs:
  * - method `ui-next.<model>.search`: returns `{ total, ids }` for one page;
  * - publication `ui-next.<model>.byIds`: publishes those ids, declared fields only.
  *
  * Both re-apply `scope`, so a client can't read records it couldn't find.
  */
 export function defineListSource<T extends { _id: string }>(options: ListSourceOptions<T>) {
-  const { model, collection, scope = defaultScope, maxLimit = 200, actions = {}, write, create } = options;
+  const { model, collection, scope = defaultScope, maxLimit = 200, actions = {}, write, create, live } = options;
   checkActionHandlers(model.name, model.actions, actions);
   const projection = modelProjection(model);
   const hasAggregates = aggregateFields(model).length > 0;
@@ -133,7 +152,10 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
       const full = withScope(scopeSelector, selector);
 
       const wantAggregates = params.aggregates === true && hasAggregates;
-      const [total, docs, totals] = await Promise.all([
+      const previousIds = Array.isArray(params.previousIds)
+        ? params.previousIds.filter((x): x is string => typeof x === 'string').slice(0, maxLimit)
+        : null;
+      const [total, docs, totals, stillThere] = await Promise.all([
         collection.find(full as Mongo.Selector<T>).countAsync(),
         collection
           .find(full as Mongo.Selector<T>, { sort, skip: offset, limit, fields: { _id: 1 } } as any)
@@ -144,8 +166,19 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
               .aggregate([{ $match: full }, { $group: { _id: null, ...aggregateAccumulators(model) } }])
               .toArray()
           : Promise.resolve(null),
+        previousIds?.length
+          ? collection
+              .find(withScope(scopeSelector, { $and: [selector, { _id: { $in: previousIds } }] }) as Mongo.Selector<T>, {
+                fields: { _id: 1 },
+              } as any)
+              .fetchAsync()
+          : Promise.resolve(null),
       ]);
       const page: ListPage = { total, ids: docs.map((d) => d._id) };
+      if (previousIds) {
+        const kept = new Set((stillThere ?? []).map((d) => d._id));
+        page.gone = previousIds.filter((x) => !kept.has(x));
+      }
       if (totals) page.aggregates = readAggregates(model, totals[0] as Record<string, unknown> | undefined);
       return page;
     },
@@ -311,4 +344,78 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
       { fields: projection } as any,
     );
   });
+
+  if (live) {
+    const { throttleMs = 300, maxWatched = 10_000, pollMs = 10_000 } = live === true ? {} : live;
+    const watched = liveWatchedFields(model);
+
+    Meteor.publish(livePublicationName(model), async function (params: unknown) {
+      check(params, Match.ObjectIncluding({ key: String }));
+      const { key, domain } = params as { key: string; domain?: unknown };
+      if (!isLiveKey(key)) throw new Meteor.Error('ui-next.bad-query', 'Invalid key');
+      const scopeSelector = await scope(this.userId);
+      if (!scopeSelector) return this.ready();
+      let selector: Selector;
+      try {
+        selector = withScope(scopeSelector, domainToSelector(model, domain as never));
+      } catch (e) {
+        if (e instanceof QueryError) throw new Meteor.Error('ui-next.bad-query', e.message);
+        throw e;
+      }
+
+      let v = 0;
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      let stopped = false;
+      // Throttle: the first change starts a timer; changes until it fires are
+      // folded into one signal, so a bulk update sends one, not thousands.
+      const bump = () => {
+        if (stopped || timer) return;
+        timer = setTimeout(() => {
+          timer = null;
+          if (stopped) return;
+          v += 1;
+          this.changed(LIVE_SIGNAL_COLLECTION, key, { v });
+        }, throttleMs);
+      };
+      const cursor = () => collection.find(selector as Mongo.Selector<T>, { fields: watched } as any);
+
+      const count = await collection.find(selector as Mongo.Selector<T>).countAsync();
+      let stop: () => void;
+      if (count > maxWatched) {
+        let last = count;
+        const interval = setInterval(async () => {
+          try {
+            const n = await collection.find(selector as Mongo.Selector<T>).countAsync();
+            if (n !== last) {
+              last = n;
+              bump();
+            }
+          } catch {
+            // keep polling; a transient database error shouldn't end the subscription
+          }
+        }, pollMs);
+        stop = () => clearInterval(interval);
+        this.added(LIVE_SIGNAL_COLLECTION, key, { v, polling: true });
+      } else {
+        let initializing = true;
+        const handle: { stop: () => void } = await (cursor() as any).observeChangesAsync({
+          added: () => {
+            if (!initializing) bump();
+          },
+          changed: bump,
+          removed: bump,
+        });
+        initializing = false;
+        stop = () => handle.stop();
+        this.added(LIVE_SIGNAL_COLLECTION, key, { v });
+      }
+      this.onStop(() => {
+        stopped = true;
+        if (timer) clearTimeout(timer);
+        stop();
+      });
+      this.ready();
+    });
+  }
 }
+

@@ -10,6 +10,7 @@
 - [[Search View]]
 - [[Favorites]]
 - [[List View]]
+- [[Live Lists]]
 - [[Actions]]
 - [[Form View]]
 - [[Routing]]

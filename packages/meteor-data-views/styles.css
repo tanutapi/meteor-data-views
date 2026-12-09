@@ -1650,3 +1650,56 @@
     padding-top: 6vh;
   }
 }
+
+/* Live lists ----------------------------------------------------------- */
+
+/* Rows that appeared in a live reload fade in from the highlight colour. */
+.uin-list-row.is-new > td {
+  animation: uin-row-new 2.4s ease-out;
+}
+
+@keyframes uin-row-new {
+  0%,
+  30% {
+    background: var(--uin-live-new, rgba(1, 126, 132, 0.16));
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+/* Notify mode: a pill floats over the top of the list until the user reloads. */
+.uin-list-live {
+  position: sticky;
+  top: 0;
+  left: 0;
+  height: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+}
+
+.uin-list-live-pill {
+  margin-top: 40px;
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 15px;
+  background: var(--uin-accent);
+  color: var(--uin-on-primary);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px var(--uin-shadow-lg);
+  cursor: pointer;
+}
+
+.uin-list-live-pill:hover {
+  filter: brightness(1.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uin-list-row.is-new > td {
+    animation: none;
+  }
+}
