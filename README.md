@@ -20,7 +20,8 @@ contacts in MongoDB._
 - **List view**: sorting, Odoo pager, row selection, nested grouping, group sums and footer
   totals, optional columns, sticky header and pinned columns.
 - **Actions** on selected rows or on the whole search, declared on the model and run on the
-  server, with optional input dialogs (wizards) including passwords and relation pickers.
+  server, with optional input dialogs (wizards) including passwords and relation pickers, file
+  downloads (CSV or Excel), and actions that need no selection (e.g. Export all).
 - **Fields**: text, numbers, dates, selection, many2one and tags relations, images, dotted
   paths into embedded documents, virtual fields, presence-only fields (filter on "is set"
   without publishing) and search-only fields (filter on data from other collections).

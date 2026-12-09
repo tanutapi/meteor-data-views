@@ -175,12 +175,8 @@ const extraActions = [
   {
     name: 'export_all', label: 'Export all', icon: 'download', noSelection: true,
     // Every record matching the current search, through the server action above.
-    run: async () => {
-      const result = await runServerAction(PartnerModel, 'exportXlsx', { domain: search.domain });
-      const d = result.download;
-      if (d) downloadFile(d.filename, d.content, d.mimeType, d.base64);
-      return { message: result.message, reload: false };
-    },
+    // The returned download and message are handled like any action result.
+    run: async () => ({ ...(await runServerAction(PartnerModel, 'exportXlsx', { domain: search.domain })), reload: false }),
   },
   {
     name: 'batch_register', label: 'Batch register', icon: 'user', noSelection: true,
