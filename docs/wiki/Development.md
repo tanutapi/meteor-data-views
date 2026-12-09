@@ -38,10 +38,22 @@ meteor npm run sync:lib   # rebuilds the library, deletes the old copy, installs
 The library is published to npm as `@tanutapi/meteor-data-views` by the **Publish to npm** workflow (`.github/workflows/publish.yml`). It uses npm trusted publishing, so no npm token is stored in GitHub, and every version gets a provenance statement linking it to the commit that built it.
 
 1. In a PR, bump `version` in `packages/meteor-data-views/package.json` (0.x: bump the minor for new features or breaking changes, the patch for fixes) and merge it.
-2. On GitHub, create a release with a tag `v<version>` that matches `package.json`, for example `v0.6.0`.
-3. The workflow checks the tag against `package.json`, runs typecheck, tests and the build, and publishes. A tag with a pre-release suffix (`v0.6.0-beta.1`) publishes under the `next` dist-tag instead of `latest`.
+2. On GitHub, create a release with a tag `v<version>` on `main` that matches `package.json`, for example `v0.6.0`.
+3. The workflow checks that the tag matches `package.json` and points to a commit on `main`, runs typecheck, tests and the build, and publishes. A tag with a pre-release suffix (`v0.6.0-beta.1`) publishes under the `next` dist-tag instead of `latest`.
 
-The workflow can also be run by hand from the Actions tab with **dry run** on, which packs and checks everything without publishing.
+The workflow can also be run by hand from the Actions tab with **dry run** on, which packs and checks everything without publishing. With dry run off, a manual run only publishes from `main`.
+
+### How the workflow is protected
+
+- Two jobs: **build** installs dependencies, tests and packs the tarball without any publish rights, so an install script in a dependency can't get the npm token. **publish** only uploads that tarball, with `--ignore-scripts` and a pinned npm.
+- Every action is pinned to a commit SHA (with the version in a comment), so a moved tag can't change what runs. To update one, replace both the SHA and the comment.
+- The publish job runs in the GitHub environment `npm`.
+
+One-time setup in the repository settings, which the workflow can't do itself:
+
+- **Settings > Environments > npm**: add yourself as a required reviewer, and under deployment branches and tags allow only `main` and tags matching `v*`.
+- **Settings > Branches**: protect `main` (require a pull request).
+- **npmjs.com > package settings > Trusted publisher**: GitHub Actions, workflow `publish.yml`, environment `npm`.
 
 ## Running Meteor in Claude Code cloud sessions
 
