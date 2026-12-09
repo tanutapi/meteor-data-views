@@ -1,6 +1,6 @@
 {
   "name": "@tanutapi/meteor-data-views",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Odoo-style data views for Meteor 3 + React: search, list (grouping, totals, actions) and form views with safe server-side paging",
   "keywords": [
     "meteor",
