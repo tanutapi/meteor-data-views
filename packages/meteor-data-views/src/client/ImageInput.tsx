@@ -60,6 +60,9 @@ export function ImageInput({ id, value, adapter, readonly, invalid, alt = '', on
 
   const fileId = typeof value === 'string' && value !== '' ? value : null;
   const url = fileId ? (local[fileId] ?? adapter?.src(fileId) ?? null) : null;
+  // URLs that failed to load (deleted file, no access): show the placeholder instead.
+  const [broken, setBroken] = useState<string | null>(null);
+  const showImg = !!url && url !== broken;
   const accept = adapter?.accept ?? 'image/*';
 
   const pick = async (file: File | undefined) => {
@@ -87,10 +90,18 @@ export function ImageInput({ id, value, adapter, readonly, invalid, alt = '', on
   return (
     <div id={id} className={`mdv-image${invalid ? ' is-invalid' : ''}${busy ? ' is-busy' : ''}`}>
       <div className="mdv-image-preview">
-        {url ? (
-          <img src={url} alt={alt} />
+        {showImg ? (
+          <img src={url!} alt={alt} onError={() => setBroken(url)} />
         ) : (
-          <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" className="mdv-image-empty">
+          <svg
+            viewBox="0 0 24 24"
+            width="40"
+            height="40"
+            role="img"
+            aria-label={fileId ? 'Image not available' : 'No image'}
+            className="mdv-image-empty"
+          >
+            <title>{fileId ? 'Image not available' : 'No image'}</title>
             <path
               fill="currentColor"
               d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 2v9.6l3.3-3.3a1 1 0 0 1 1.4 0l2.3 2.3 4.3-4.3a1 1 0 0 1 1.4 0L19 11.6V6H5Zm3.5 1.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z"
