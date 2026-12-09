@@ -7,6 +7,7 @@ All notable changes to `@tanutapi/meteor-data-views`. Entries marked **Requires 
 - New: dotted field names such as `profile.name` read and write embedded documents in lists, forms, search, sorting and grouping. Paths with array indexes, and a field that is the parent of another field, are refused by `defineModel`.
 - New: `render` on list columns draws a cell yourself, and a column without `field` (with `name` and `render`) is a computed column, e.g. data from another collection or a button.
 - New: `write.handler` and `create.handler` on `defineListSource` save through your own code (for example an existing method with an audit trail) after the built-in checks, instead of the default `$set` / insert.
+- Fix: group-by puts missing, null and empty-string values in one "None" group (before, `""` made a second "None").
 - New: `getPath`, `expandPaths` and `isValidFieldPath` are exported from the shared entry point.
 
 ## 0.7.0

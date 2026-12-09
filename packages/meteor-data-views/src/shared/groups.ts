@@ -52,7 +52,8 @@ export function groupPipeline(
   const path = '$' + field.name;
   const key = isDate(field)
     ? { $cond: [{ $eq: [{ $type: path }, 'date'] }, { $dateToString: { format: '%Y-%m', date: path } }, null] }
-    : { $ifNull: [path, null] };
+    : // Missing, null and "" are all "None", matching the `not set` domain of that group.
+      { $cond: [{ $in: [{ $ifNull: [path, null] }, [null, '']] }, null, path] };
   return [
     { $match: selector },
     { $group: { _id: key, count: { $sum: 1 }, ...aggregateAccumulators(model) } },
