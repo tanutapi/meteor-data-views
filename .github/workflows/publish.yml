@@ -104,7 +104,8 @@ jobs:
 
       - name: Publish
         run: |
-          TARBALL=$(ls out/*.tgz)
+          # "./" keeps npm from reading "out/<file>.tgz" as a GitHub repo (owner/name).
+          TARBALL=$(ls ./out/*.tgz)
           VERSION=$(tar -xOzf "$TARBALL" package/package.json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version")
           case "$VERSION" in
             *-*) TAG=next ;;
