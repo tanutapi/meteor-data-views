@@ -45,7 +45,7 @@ export function ContactsList({
     sort,
     limit,
     enabled: !grouped, // grouped lists load per group instead
-    refreshKey: `${refreshKey}.${outerRefreshKey}`,
+    refreshKey: `${refreshKey}.${outerRefreshKey}.${search.refreshKey}`,
     live: liveMode,
   });
   const pageIds = list.rows.map((r) => r._id);
@@ -117,7 +117,7 @@ export function ContactsList({
         selection={selection.ids}
         onSelectionChange={selection.setIds}
         allSelected={selection.allSelected}
-        refreshKey={`${refreshKey}.${outerRefreshKey}`}
+        refreshKey={`${refreshKey}.${outerRefreshKey}.${search.refreshKey}`}
         onRowClick={(row) => navigate(`/contacts/${row._id}`)}
       />
     </div>

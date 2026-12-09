@@ -130,8 +130,11 @@ export function SearchView({
       e.preventDefault();
       setHighlight((h) => (h - 1 + suggestions.length) % suggestions.length);
     } else if (e.key === 'Enter') {
+      // Like Odoo: Enter applies the highlighted suggestion (if any) and always
+      // runs the search again, so the list reloads even when nothing changed.
       e.preventDefault();
       choose(highlight);
+      search.refresh();
     } else if (e.key === 'Backspace' && text === '' && facets.length) {
       search.removeFacet(facets.length - 1);
     } else if (e.key === 'Escape') {
