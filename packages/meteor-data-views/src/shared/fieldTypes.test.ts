@@ -124,3 +124,15 @@ describe('editable virtual fields', () => {
     expect(sanitizeValues(model, { email: 'b@x.io' })).toEqual({ email: 'b@x.io' });
   });
 });
+
+describe('image fields', () => {
+  it('stores a file id and refuses search', () => {
+    const m = defineModel({ name: 'img.test', fields: [{ name: 'photo', type: 'image', editable: true }] });
+    expect(checkFieldValue(m.fields[0], 'abc')).toBe('abc');
+    expect(checkFieldValue(m.fields[0], null)).toBe(null);
+    expect(() => checkFieldValue(m.fields[0], '')).toThrow();
+    expect(() => checkFieldValue(m.fields[0], { id: 'x' })).toThrow();
+    expect(formatValue(m.fields[0], 'abc')).toBe('');
+    expect(() => defineModel({ name: 'img.bad', fields: [{ name: 'photo', type: 'image', searchable: true }] })).toThrow(/image/);
+  });
+});

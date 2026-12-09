@@ -26,6 +26,26 @@ export const PartnerModel = defineModel({
 - `display: 'button'` shows it next to the pill; otherwise it goes in the ⚙ menu, where `group` adds dividers.
 - Icons: `trash`, `download`, `copy`, `check`, `archive`, `edit`, `user`, `building`.
 - `confirm` opens a modal first (`{count}` is filled in).
+- `params` asks for input first (a wizard, see below).
+- `invisible(values)` hides the action in the form's ⚙ menu and on `<HeaderButton>` for records where it doesn't apply, e.g. Archive on an archived record. Lists always show it; the handler still decides.
+
+## Actions with input (wizards)
+
+Like Odoo's wizards, an action can ask for values before it runs. Declare `params` as scalar fields (`char`, `text`, numbers, `boolean`, `date`, `datetime`, `selection`):
+
+```ts
+{
+  name: 'change_password', label: 'Change password', icon: 'edit',
+  params: [
+    { name: 'password', type: 'char', label: 'New password', required: true, minLength: 8, maxLength: 64, widget: 'password' },
+    { name: 'confirm', type: 'char', label: 'Confirm password', required: true, sameAs: 'password', widget: 'password' },
+  ],
+},
+```
+
+The dialog shows `confirm` (if any) above one input per param. `widget: 'password'` hides what is typed. `minLength`, `maxLength`, `required` and `sameAs` (must equal another param) are checked in the dialog, then again on the server by the same code, and the handler gets the clean values as `ctx.params`. Unknown keys are refused. If the server refuses (e.g. a password policy in your handler), the error shows in the dialog and what was typed stays. The package never logs or stores param values, but they travel as Meteor method arguments: if your app uses an APM or method logger (e.g. Monti APM), filter the action method's `params` there so passwords aren't recorded.
+
+The package never logs, stores or publishes param values; don't log them in your handler either.
 
 ## Server handlers
 
@@ -56,6 +76,8 @@ The single method `mdv.<model>.action` receives `{ name, target }`, where the ta
 3. the count is capped at `maxRecords` (default 1,000).
 
 So `ids` only ever holds records the user can read. Write permissions beyond that belong in `run`.
+
+The handler also gets `params`: the checked values of the action's `params` (`{}` without them).
 
 A handler can return `message` (shown as a toast), `download` (saved by the browser) and `reload: false` to keep the selection.
 
@@ -90,6 +112,6 @@ const list = useListSource(PartnerModel, Partners, { domain: search.domain, sort
 />
 ```
 
-Screens can add browser-only actions with `extraActions={[{ name, label, run(target, count) }]}`. In grouped lists, rows ticked inside open groups work the same way ("Select all" is off).
+Screens can add browser-only actions with `extraActions={[{ name, label, run(target, count, params) }]}`. In grouped lists, rows ticked inside open groups work the same way ("Select all" is off).
 
 On phones, button actions move into the ⚙ menu and the menu opens as a bottom sheet. See [[Theming and Phones]].

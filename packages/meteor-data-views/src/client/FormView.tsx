@@ -1,14 +1,16 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { Mongo } from 'meteor/mongo';
 import { fieldLabel, getField, type ModelDef } from '../shared/model';
-import { confirmText, groupActions, type ActionDef, type ActionResult } from '../shared/actions';
+import { groupActions, type ActionDef, type ActionResult } from '../shared/actions';
 import type { RecordValues } from '../shared/record';
 import { useFormRecord, type FormRecord } from './useFormRecord';
-import { downloadFile, runServerAction } from './SelectionActions';
+import { downloadFile, errorText, needsDialog, runServerAction } from './SelectionActions';
 import { ConfirmDialog } from './ConfirmDialog';
+import { ActionDialog } from './ActionDialog';
 import { ACTION_ICONS } from './icons';
 import { useIsSmall } from './useIsSmall';
 import { FieldWidget, type FieldWidgetName } from './FieldWidgets';
+import type { ImageAdapter } from './ImageInput';
 
 /** A boolean, or a function of the form's current values (like Odoo's `invisible="..."`). */
 export type FormCondition = boolean | ((values: RecordValues) => boolean);
@@ -114,6 +116,7 @@ export function FormView<T extends { _id: string }>(props: FormViewProps<T>) {
   const [leaving, setLeaving] = useState<null | (() => void)>(null);
   const [pendingAction, setPendingAction] = useState<ActionDef | null>(null);
   const [busy, setBusy] = useState(false);
+  const [dialogError, setDialogError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -204,25 +207,36 @@ export function FormView<T extends { _id: string }>(props: FormViewProps<T>) {
     return () => document.removeEventListener('keydown', onKey);
   }, []);
 
-  const executeAction = async (action: ActionDef) => {
+  const executeAction = async (action: ActionDef, params: RecordValues = {}) => {
     if (!recordId) return;
     setBusy(true);
+    setDialogError(null);
+    let keepDialog = false;
     try {
-      const result: ActionResult = await runServerAction(model, action.name, { ids: [recordId] });
+      const result: ActionResult = await runServerAction(
+        model,
+        action.name,
+        { ids: [recordId] },
+        action.params?.length ? params : undefined,
+      );
       if (result.download) downloadFile(result.download.filename, result.download.content, result.download.mimeType);
       if (result.message) setToast({ text: result.message });
       // Method results arrive after the data they changed, so a deleted record is already gone.
       if (!collection.findOne({ _id: recordId } as Mongo.Selector<T>)) (onDeleted ?? onBack)?.();
     } catch (e) {
-      setToast({ text: (e as Error).message || 'The action failed', error: true });
+      if (action.params?.length) {
+        keepDialog = true;
+        setDialogError(errorText(e));
+      } else setToast({ text: errorText(e), error: true });
     } finally {
       setBusy(false);
-      setPendingAction(null);
+      if (!keepDialog) setPendingAction(null);
     }
   };
   const startAction = (action: ActionDef) => {
     setMenuOpen(false);
-    if (action.confirm) setPendingAction(action);
+    setDialogError(null);
+    if (needsDialog(action)) setPendingAction(action);
     else void executeAction(action);
   };
   const runAction = (name: string) => {
@@ -233,7 +247,9 @@ export function FormView<T extends { _id: string }>(props: FormViewProps<T>) {
   const title = recordTitle
     ? recordTitle(form.values)
     : (form.values.name as string | undefined) || (form.isNew ? 'New' : '');
-  const menu = groupActions((model.actions ?? []).filter((a) => a.display !== 'button' || small));
+  const menu = groupActions(
+    (model.actions ?? []).filter((a) => (a.display !== 'button' || small) && !a.invisible?.(form.values)),
+  );
   const showIndicator = !readonly && (form.dirty || form.isNew);
 
   const ctx: FormCtx = { model, form, readonly, runAction, busy, small };
@@ -373,12 +389,12 @@ export function FormView<T extends { _id: string }>(props: FormViewProps<T>) {
           />
         )}
         {pendingAction && (
-          <ConfirmDialog
-            message={confirmText(pendingAction, 1)}
-            confirmLabel={pendingAction.label}
-            danger={pendingAction.danger}
+          <ActionDialog
+            action={pendingAction}
+            count={1}
             busy={busy}
-            onConfirm={() => void executeAction(pendingAction)}
+            error={dialogError}
+            onRun={(params) => void executeAction(pendingAction, params)}
             onCancel={() => !busy && setPendingAction(null)}
           />
         )}
@@ -462,6 +478,7 @@ export function HeaderButton({ action, label, onClick, primary, invisible }: Hea
   if (evalCond(invisible, form.values)) return null;
   const def = action ? model.actions?.find((a) => a.name === action) : undefined;
   if (action && !def) throw new Error(`meteor-data-views: unknown action "${action}" in model ${model.name}`);
+  if (def?.invisible?.(form.values)) return null;
   const blocked = form.dirty || form.isNew;
   return (
     <button
@@ -532,9 +549,108 @@ export function StatusBar({ field: name, visible, clickable }: StatusBarProps) {
   );
 }
 
-/** The white sheet holding the record. */
+/**
+ * The white sheet holding the record. A <ButtonBox> goes on top, and the rest
+ * (including a <Ribbon>) below it, so the ribbon sits in the content's corner.
+ */
 export function Sheet({ children }: { children: React.ReactNode }) {
-  return <div className="mdv-form-sheet">{children}</div>;
+  const all = React.Children.toArray(children);
+  const boxes = all.filter((c) => React.isValidElement(c) && c.type === ButtonBox);
+  if (boxes.length === 0) return <div className="mdv-form-sheet">{children}</div>;
+  const rest = all.filter((c) => !boxes.includes(c));
+  return (
+    <div className="mdv-form-sheet has-button-box">
+      {boxes}
+      <div className="mdv-form-sheet-body">{rest}</div>
+    </div>
+  );
+}
+
+export interface RibbonProps {
+  /** Text on the band, e.g. "Archived". */
+  title: React.ReactNode;
+  /** Colour of the band. Default `danger` (red). */
+  tone?: 'danger' | 'success' | 'warning' | 'info' | 'muted';
+  invisible?: FormCondition;
+  /** Hover text. */
+  tooltip?: string;
+}
+
+/**
+ * Odoo's `web_ribbon`: a diagonal band across the top-right corner of the
+ * <Sheet> (below a <ButtonBox>), e.g. a red "Archived" on inactive records.
+ */
+export function Ribbon({ title, tone = 'danger', invisible, tooltip }: RibbonProps) {
+  const { form } = useForm();
+  if (evalCond(invisible, form.values)) return null;
+  return (
+    <div className={`mdv-ribbon mdv-ribbon-${tone}`} title={tooltip}>
+      <span>{title}</span>
+    </div>
+  );
+}
+
+export interface ButtonBoxProps {
+  children: React.ReactNode;
+}
+
+/**
+ * Odoo's `oe_button_box`: smart buttons in the top-right of the <Sheet>, e.g.
+ * "12 Qualifications". The <Sheet> puts it on top and a <Ribbon> below it,
+ * whatever their order. Wraps on narrow screens.
+ */
+export function ButtonBox({ children }: ButtonBoxProps) {
+  const items = React.Children.toArray(children).filter(Boolean);
+  if (items.length === 0) return null;
+  return <div className="mdv-button-box">{children}</div>;
+}
+
+export interface StatButtonProps {
+  /** Small text under the value, e.g. "Qualifications". */
+  label: React.ReactNode;
+  /** The number (or short text) on top. Leave out for a plain link button. */
+  value?: React.ReactNode;
+  icon?: React.ReactNode;
+  /** A real link: Ctrl/Cmd-click opens a new tab. */
+  href?: string;
+  target?: string;
+  onClick?: (values: RecordValues) => void;
+  invisible?: FormCondition;
+  title?: string;
+}
+
+/** One smart button of a <ButtonBox>: icon, value and label, as a link or a button. */
+export function StatButton({ label, value, icon, href, target, onClick, invisible, title }: StatButtonProps) {
+  const { form } = useForm();
+  if (evalCond(invisible, form.values)) return null;
+  const body = (
+    <>
+      {icon && <span className="mdv-stat-icon">{icon}</span>}
+      <span className="mdv-stat-info">
+        {value !== undefined && value !== null && <span className="mdv-stat-value">{value}</span>}
+        <span className="mdv-stat-text">{label}</span>
+      </span>
+    </>
+  );
+  if (href) {
+    return (
+      <a
+        className="mdv-stat-button"
+        href={href}
+        target={target}
+        rel={target === '_blank' ? 'noreferrer' : undefined}
+        title={title}
+        onClick={onClick ? () => onClick(form.values) : undefined}
+      >
+        {body}
+      </a>
+    );
+  }
+  return (
+    <button type="button" className="mdv-stat-button" title={title} onClick={() => onClick?.(form.values)}>
+      {body}
+    </button>
+  );
 }
 
 export interface TitleProps {
@@ -591,10 +707,12 @@ export interface FieldProps {
   required?: FormCondition;
   invisible?: FormCondition;
   className?: string;
+  /** `image` fields: how to upload files and where to load them from. */
+  image?: ImageAdapter;
 }
 
 /** One field, with an input that fits its type (read-only text if it isn't `editable`). */
-export function Field({ name, label, nolabel, widget, placeholder, readonly, required, invisible, className }: FieldProps) {
+export function Field({ name, label, nolabel, widget, placeholder, readonly, required, invisible, className, image }: FieldProps) {
   const { model, form, readonly: formReadonly } = useForm();
   const inGroup = useContext(InGroupContext);
   const field = getField(model, name);
@@ -620,6 +738,7 @@ export function Field({ name, label, nolabel, widget, placeholder, readonly, req
       placeholder={placeholder}
       onChange={(v) => form.setValue(name, v)}
       onInputError={(bad) => form.setInputError(name, bad)}
+      image={image}
     />
   );
   const cls = `mdv-form-field mdv-form-field-${field.type}${className ? ` ${className}` : ''}`;

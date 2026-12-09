@@ -28,7 +28,7 @@ import {
   type RecordValues,
   type WriteParams,
 } from '../shared/record';
-import { checkActionHandlers, isActionTarget, type ActionResult, type ActionTarget } from '../shared/actions';
+import { checkActionHandlers, checkActionParams, isActionTarget, type ActionResult, type ActionTarget } from '../shared/actions';
 import { expandPaths } from '../shared/path';
 import { relationAllows } from './relation';
 import { fieldLabel } from '../shared/model';
@@ -121,6 +121,11 @@ export interface ActionContext<T extends { _id: string }> {
   userId: string | null;
   collection: Mongo.Collection<T>;
   model: ModelDef;
+  /**
+   * Checked values of the action's `params` (empty object when it has none).
+   * They may be secrets such as a new password: don't log or store them as-is.
+   */
+  params: RecordValues;
 }
 
 export interface ActionHandler<T extends { _id: string }> {
@@ -244,12 +249,19 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
     Meteor.methods({
       async [actionMethodName(model)](
         this: Meteor.MethodThisType,
-        params: { name: string; target: ActionTarget },
+        params: { name: string; target: ActionTarget; params?: RecordValues },
       ): Promise<ActionResult> {
         check(params, Match.ObjectIncluding({ name: String }));
         const handler = Object.prototype.hasOwnProperty.call(actions, params.name) ? actions[params.name] : undefined;
         if (!handler) throw new Meteor.Error('mdv.unknown-action', 'Unknown action');
         if (!isActionTarget(params.target)) throw new Meteor.Error('mdv.bad-query', 'Invalid target');
+        const def = model.actions!.find((a) => a.name === params.name)!;
+        let actionParams: RecordValues;
+        try {
+          actionParams = checkActionParams(def, params.params);
+        } catch (e) {
+          return toMeteorError(e);
+        }
 
         const scopeSelector = await scope(this.userId);
         if (!scopeSelector) throw new Meteor.Error('mdv.forbidden', 'Access denied');
@@ -277,7 +289,7 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
         if (docs.length > maxRecords) {
           throw new Meteor.Error('mdv.too-many', `At most ${maxRecords} records per action`);
         }
-        const result = await handler.run({ ids: docs.map((d) => d._id), userId: this.userId, collection, model });
+        const result = await handler.run({ ids: docs.map((d) => d._id), userId: this.userId, collection, model, params: actionParams });
         return result ?? {};
       },
     });
@@ -311,6 +323,21 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
   }
   if (editableVirtual.length && create && !create.handler) {
     throw new Error(`meteor-data-views: model ${model.name} has editable virtual fields (${editableVirtual.join(', ')}); give create.handler`);
+  }
+
+  // The default save takes any file id for an image field; the app has to check it is the user's file.
+  const editableImages = model.fields.filter((f) => f.type === 'image' && f.editable).map((f) => f.name);
+  if (editableImages.length && Meteor.isDevelopment) {
+    const unchecked = [
+      write && !write.handler && !write.validate ? 'write' : '',
+      create && !create.handler && !create.validate ? 'create' : '',
+    ].filter(Boolean);
+    if (unchecked.length) {
+      console.warn(
+        `meteor-data-views: model ${model.name} has editable image fields (${editableImages.join(', ')}) but ${unchecked.join(' and ')} ` +
+          'has no handler or validate, so any file id is saved as is. Check in one of them that the file exists and belongs to the user.',
+      );
+    }
   }
 
   if (write) {

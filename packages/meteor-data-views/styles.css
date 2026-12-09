@@ -1084,6 +1084,8 @@
 .mdv-form-view {
   display: flex;
   flex-direction: column;
+  /* Fills a container that has a height, so only the sheet scrolls. */
+  height: 100%;
   min-height: 0;
   background: var(--mdv-page-bg);
   font: 14px/1.5 var(--mdv-font);
@@ -1277,6 +1279,7 @@
 
 /* Sheet */
 .mdv-form-sheet {
+  position: relative;
   padding: 24px 32px;
   border: 1px solid var(--mdv-border);
   border-radius: var(--mdv-radius);
@@ -1600,6 +1603,198 @@
   color: var(--mdv-muted);
 }
 
+/* ---------- Ribbon (Odoo web_ribbon) ---------- */
+.mdv-ribbon {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 120px;
+  height: 120px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.mdv-ribbon span {
+  position: absolute;
+  top: 26px;
+  right: -34px;
+  width: 170px;
+  padding: 4px 0;
+  transform: rotate(45deg);
+  background: var(--mdv-ribbon-bg, var(--mdv-danger));
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  pointer-events: auto;
+}
+
+.mdv-ribbon-success { --mdv-ribbon-bg: #28a745; }
+.mdv-ribbon-warning { --mdv-ribbon-bg: #d9822b; }
+.mdv-ribbon-info { --mdv-ribbon-bg: #1f7a9c; }
+.mdv-ribbon-muted { --mdv-ribbon-bg: var(--mdv-muted); }
+
+/* ---------- Smart buttons (Odoo oe_button_box) ---------- */
+.mdv-button-box {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin: -24px -32px 16px;
+  border-bottom: 1px solid var(--mdv-border);
+}
+
+/* Leave the corner to a ribbon. */
+/* With a button box, the content below it is the ribbon's corner. */
+.mdv-form-sheet.has-button-box {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.mdv-form-sheet.has-button-box > .mdv-button-box {
+  margin: 0 -32px;
+}
+
+.mdv-form-sheet-body {
+  position: relative;
+  margin: 0 -32px;
+  padding: 16px 32px 24px;
+  min-height: 120px;
+}
+
+.mdv-stat-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 132px;
+  height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-left: 1px solid var(--mdv-border);
+  background: transparent;
+  color: var(--mdv-text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.mdv-stat-button:hover,
+.mdv-stat-button:focus-visible {
+  background: var(--mdv-page-bg);
+  color: var(--mdv-text);
+  text-decoration: none;
+}
+
+.mdv-stat-icon {
+  display: inline-flex;
+  font-size: 18px;
+  color: var(--mdv-muted);
+}
+
+.mdv-stat-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.mdv-stat-value {
+  font-weight: 600;
+  color: var(--mdv-primary);
+}
+
+.mdv-stat-text {
+  font-size: 13px;
+}
+
+/* ---------- Image field ---------- */
+.mdv-image {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mdv-image-preview {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 128px;
+  height: 128px;
+  border: 1px solid var(--mdv-border);
+  border-radius: var(--mdv-radius);
+  background: var(--mdv-page-bg);
+  overflow: hidden;
+}
+
+.mdv-image.is-invalid .mdv-image-preview {
+  border-color: var(--mdv-danger);
+}
+
+.mdv-image-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mdv-image-empty {
+  color: var(--mdv-muted);
+}
+
+.mdv-image-busy {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 2px 0;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 12px;
+  text-align: center;
+}
+
+.mdv-image-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.mdv-image-error {
+  color: var(--mdv-danger);
+  font-size: 12px;
+  max-width: 240px;
+}
+
+.mdv-btn.mdv-btn-sm {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+/* ---------- Action dialog (params) ---------- */
+.mdv-action-dialog {
+  width: min(520px, calc(100vw - 32px));
+}
+
+.mdv-action-dialog-message {
+  margin: 0 0 12px;
+}
+
+.mdv-action-dialog .mdv-form-group {
+  margin: 0;
+}
+
+.mdv-form-help {
+  margin-top: 2px;
+  color: var(--mdv-muted);
+  font-size: 12px;
+}
+
+.mdv-action-dialog-errors {
+  margin: 12px 0 0;
+  padding-left: 18px;
+  color: var(--mdv-danger);
+}
+
 @media (max-width: 767.98px) {
   .mdv-form-scroll {
     padding: 0;
@@ -1642,6 +1837,24 @@
 
 /* Phones (keep in sync with SMALL_SCREEN_QUERY in useIsSmall.ts) */
 @media (max-width: 767.98px) {
+  .mdv-button-box {
+    margin: -16px -16px 12px;
+  }
+
+  .mdv-form-sheet.has-button-box > .mdv-button-box {
+    margin: 0 -16px;
+  }
+
+  .mdv-form-sheet-body {
+    margin: 0 -16px;
+    padding: 12px 16px 16px;
+  }
+
+  .mdv-stat-button {
+    flex: 1 1 50%;
+    min-width: 0;
+  }
+
   .mdv-control-panel {
     padding: 8px 10px;
   }

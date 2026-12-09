@@ -2,15 +2,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Meteor } from 'meteor/meteor';
 import type { ModelDef } from '../shared/model';
 import { actionMethodName, type Domain } from '../shared/query';
-import { confirmText, groupActions, type ActionDef, type ActionResult, type ActionTarget } from '../shared/actions';
+import { groupActions, type ActionDef, type ActionResult, type ActionTarget } from '../shared/actions';
+import type { RecordValues } from '../shared/record';
 import type { ListSelection } from './useListSelection';
-import { ConfirmDialog } from './ConfirmDialog';
+import { ActionDialog } from './ActionDialog';
 import { ACTION_ICONS } from './icons';
 import { useIsSmall } from './useIsSmall';
 
 /** An action that runs in the browser instead of calling the server. */
 export interface ClientAction extends ActionDef {
-  run: (target: ActionTarget, count: number) => Promise<ActionResult | void> | ActionResult | void;
+  run: (target: ActionTarget, count: number, params: RecordValues) => Promise<ActionResult | void> | ActionResult | void;
 }
 
 export interface SelectionActionsProps {
@@ -42,9 +43,25 @@ export function downloadFile(filename: string, content: string, mimeType = 'text
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** Runs one of the model's server actions on a target. */
-export async function runServerAction(model: ModelDef, name: string, target: ActionTarget): Promise<ActionResult> {
-  return (await Meteor.callAsync(actionMethodName(model), { name, target })) ?? {};
+/** Runs one of the model's server actions on a target, with the values of its `params`. */
+export async function runServerAction(
+  model: ModelDef,
+  name: string,
+  target: ActionTarget,
+  params?: RecordValues,
+): Promise<ActionResult> {
+  return (await Meteor.callAsync(actionMethodName(model), params ? { name, target, params } : { name, target })) ?? {};
+}
+
+/** Message of a failed method call: the reason of a Meteor.Error, or the message. */
+export function errorText(e: unknown, fallback = 'The action failed'): string {
+  const err = e as { reason?: string; message?: string } | null;
+  return err?.reason || err?.message || fallback;
+}
+
+/** Whether an action asks something before running (a confirm text or params). */
+export function needsDialog(action: ActionDef): boolean {
+  return !!action.confirm || !!action.params?.length;
 }
 
 const fmt = new Intl.NumberFormat();
@@ -66,6 +83,7 @@ export function SelectionActions({
   const [menuOpen, setMenuOpen] = useState(false);
   const [pending, setPending] = useState<ActionDef | null>(null);
   const [busy, setBusy] = useState(false);
+  const [dialogError, setDialogError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   // On phones, button actions move into the menu and labels get shorter (as in Odoo).
@@ -94,27 +112,37 @@ export function SelectionActions({
   const pageAllTicked = pageIds.length > 0 && pageIds.every((id) => selection.ids.includes(id));
   const showSelectAll = canSelectAll && !selection.allSelected && pageAllTicked && total > selection.ids.length;
 
-  const execute = async (action: ActionDef) => {
+  const execute = async (action: ActionDef, params: RecordValues = {}) => {
     setBusy(true);
+    setDialogError(null);
+    let keepDialog = false;
     try {
       const target = selection.target(domain);
       const client = extraActions.find((a) => a.name === action.name);
-      const result: ActionResult = (client ? await client.run(target, count) : await runServerAction(model, action.name, target)) ?? {};
+      const result: ActionResult =
+        (client
+          ? await client.run(target, count, params)
+          : await runServerAction(model, action.name, target, action.params?.length ? params : undefined)) ?? {};
       if (result.download) downloadFile(result.download.filename, result.download.content, result.download.mimeType);
       if (result.message) setToast({ text: result.message });
       if (result.reload !== false) selection.clear();
       onDone?.(action, result);
     } catch (e) {
-      setToast({ text: (e as Error).message || 'The action failed', error: true });
+      // A wizard stays open on errors, so what was typed isn't lost.
+      if (action.params?.length) {
+        keepDialog = true;
+        setDialogError(errorText(e));
+      } else setToast({ text: errorText(e), error: true });
     } finally {
       setBusy(false);
-      setPending(null);
+      if (!keepDialog) setPending(null);
     }
   };
 
   const start = (action: ActionDef) => {
     setMenuOpen(false);
-    if (action.confirm) setPending(action);
+    setDialogError(null);
+    if (needsDialog(action)) setPending(action);
     else void execute(action);
   };
 
@@ -204,12 +232,12 @@ export function SelectionActions({
       )}
 
       {pending && (
-        <ConfirmDialog
-          message={confirmText(pending, count)}
-          confirmLabel={pending.label}
-          danger={pending.danger}
+        <ActionDialog
+          action={pending}
+          count={count}
           busy={busy}
-          onConfirm={() => void execute(pending)}
+          error={dialogError}
+          onRun={(params) => void execute(pending, params)}
           onCancel={() => !busy && setPending(null)}
         />
       )}

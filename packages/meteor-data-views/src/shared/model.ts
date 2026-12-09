@@ -21,7 +21,12 @@ export type FieldType =
   /** Id of a record in another collection, shown by its label (Odoo's many2one). Needs `relation`. */
   | 'many2one'
   /** A list of strings, edited as chips (like Odoo's many2many_tags, but storing the strings). */
-  | 'tags';
+  | 'tags'
+  /**
+   * An uploaded image, stored as its file id (a string). The package doesn't store
+   * files: the app's `ImageAdapter` (on <Field image={...}>) uploads and gives URLs.
+   */
+  | 'image';
 
 /**
  * A field that isn't stored at its own name: the server publishes the `from`
@@ -129,6 +134,9 @@ export function defineModel(model: ModelDef): ModelDef {
       }
     } else {
       addStored(field.name, field.name);
+    }
+    if (field.type === 'image' && (field.searchable || field.sortable)) {
+      throw new Error(`meteor-data-views: image field "${field.name}" can't be searchable or sortable`);
     }
     if (field.type === 'many2one' && !field.relation) {
       throw new Error(`meteor-data-views: many2one field "${field.name}" needs a relation`);

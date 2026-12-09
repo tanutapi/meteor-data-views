@@ -80,7 +80,7 @@ A `validate` error whose `details` is `JSON.stringify({ fields: ['email'] })` ma
 Like an Odoo form arch:
 
 ```tsx
-import { Field, FormView, Group, Header, HeaderButton, Notebook, Page, Sheet, StatusBar, Title } from '@tanutapi/meteor-data-views/client';
+import { Field, FormView, Group, Header, HeaderButton, Notebook, Page, Ribbon, ButtonBox, StatButton, Sheet, StatusBar, Title } from '@tanutapi/meteor-data-views/client';
 
 <FormView
   model={PartnerModel}
@@ -97,6 +97,10 @@ import { Field, FormView, Group, Header, HeaderButton, Notebook, Page, Sheet, St
     <StatusBar field="stage" clickable />
   </Header>
   <Sheet>
+    <Ribbon title="Archived" invisible={(r) => r.active !== false} />
+    <ButtonBox>
+      <StatButton icon={<i className="fa fa-file" />} value={invoiceCount} label="Invoices" href={`/invoices?partner=${id}`} />
+    </ButtonBox>
     <Title field="name" placeholder="e.g. Brandon Freeman" />
     <Group>
       <Group><Field name="company" /><Field name="country" /></Group>
@@ -118,8 +122,14 @@ import { Field, FormView, Group, Header, HeaderButton, Notebook, Page, Sheet, St
 | `<HeaderButton action="...">` | Runs a model [[action|Actions]] on the saved record. Disabled while there are unsaved changes, so it never runs on stale data. |
 | `<Notebook>` / `<Page>` | Tabs. |
 | `<Title>` | The big name field at the top of the sheet. |
+| `<ButtonBox>` / `<StatButton>` | Odoo's smart buttons in the sheet's top-right: icon, value (e.g. a count your app loads) and label. With `href` it is a real link (Ctrl/Cmd-click opens a tab), otherwise `onClick(values)`. The `<Sheet>` puts the box on top and a `<Ribbon>` in the corner of the content below it. Put `<ButtonBox>` directly inside `<Sheet>`: one wrapped in your own component isn't moved to the top. |
+| `<Ribbon>` | Odoo's `web_ribbon`: a diagonal band across the sheet's top-right corner, e.g. a red "Archived". `tone` is `danger` (default), `success`, `warning`, `info` or `muted`; `invisible` decides when it shows. With a `<ButtonBox>`, it sits below the box. |
 
-The ⚙ menu next to the breadcrumb lists the model's menu actions (Duplicate, Delete...). After Delete the form calls `onDeleted` (default `onBack`).
+The ⚙ menu next to the breadcrumb lists the model's menu actions (Duplicate, Delete...), except those whose `invisible(values)` is true for this record. Actions with `params` open their dialog first. After Delete the form calls `onDeleted` (default `onBack`).
+
+Anything else in the arch is plain React: a `<div>` or `<a>` inside `<Sheet>` or `<Group>` renders as is, and only `<Field>`s take part in validation, unsaved changes and saving.
+
+The form view fills its container's height: the control panel stays in place and only the sheet scrolls. Give the container a height (e.g. `height: calc(100vh - 56px)` under a navbar); without one, the form is as tall as its content.
 
 `useFormRecord(model, collection, id)` is the state hook underneath, for custom layouts.
 
