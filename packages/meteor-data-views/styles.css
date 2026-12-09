@@ -1559,6 +1559,16 @@
   gap: 4px;
 }
 
+.mdv-tags-view.is-compact {
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.mdv-tag-more {
+  color: var(--mdv-muted);
+}
+
 .mdv-tag {
   display: inline-flex;
   align-items: center;

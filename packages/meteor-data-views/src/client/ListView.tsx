@@ -438,7 +438,7 @@ function Row({ row, level, isNew = false }: { row: any; level: number; isNew?: b
             ) : col.field.type === 'many2one' ? (
               <RelationLabel relation={col.field.relation} id={value} />
             ) : col.field.type === 'tags' ? (
-              <TagsView value={value} />
+              <TagsView value={value} max={3} />
             ) : (
               formatValue(col.field, value)
             )}

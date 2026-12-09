@@ -336,16 +336,19 @@ export function TagsInput({
   );
 }
 
-/** Read-only chips. */
-export function TagsView({ value }: { value: unknown }) {
-  const tags = Array.isArray(value) ? value.filter((t) => typeof t === 'string' && t !== '') : [];
+/** Read-only chips. With `max`, the rest collapse into a "+N" chip (the title lists them all). */
+export function TagsView({ value, max }: { value: unknown; max?: number }) {
+  const tags = (Array.isArray(value) ? value.filter((t) => typeof t === 'string' && t !== '') : []) as string[];
+  const shown = max !== undefined && tags.length > max ? tags.slice(0, max) : tags;
+  const rest = tags.length - shown.length;
   return (
-    <span className="mdv-tags-view">
-      {tags.map((t) => (
-        <span key={t as string} className="mdv-tag">
-          {t as string}
+    <span className={`mdv-tags-view${max !== undefined ? ' is-compact' : ''}`} title={rest > 0 ? tags.join(', ') : undefined}>
+      {shown.map((t) => (
+        <span key={t} className="mdv-tag">
+          {t}
         </span>
       ))}
+      {rest > 0 && <span className="mdv-tag mdv-tag-more">+{rest}</span>}
     </span>
   );
 }
