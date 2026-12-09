@@ -31,9 +31,10 @@ export interface SelectionActionsProps {
   onDone?: (action: ActionDef, result: ActionResult) => void;
 }
 
-/** Starts a browser download of text content. */
-export function downloadFile(filename: string, content: string, mimeType = 'text/plain;charset=utf-8') {
-  const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
+/** Starts a browser download of text content, or of base64-encoded bytes with `base64`. */
+export function downloadFile(filename: string, content: string, mimeType = 'text/plain;charset=utf-8', base64 = false) {
+  const body: BlobPart = base64 ? base64ToBytes(content) : content;
+  const url = URL.createObjectURL(new Blob([body], { type: mimeType }));
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
@@ -41,6 +42,13 @@ export function downloadFile(filename: string, content: string, mimeType = 'text
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function base64ToBytes(b64: string): Uint8Array<ArrayBuffer> {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(new ArrayBuffer(bin.length));
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
 }
 
 /** Runs one of the model's server actions on a target, with the values of its `params`. */
@@ -123,7 +131,10 @@ export function SelectionActions({
         (client
           ? await client.run(target, count, params)
           : await runServerAction(model, action.name, target, action.params?.length ? params : undefined)) ?? {};
-      if (result.download) downloadFile(result.download.filename, result.download.content, result.download.mimeType);
+      if (result.download) {
+        const d = result.download;
+        downloadFile(d.filename, d.content, d.mimeType, d.base64);
+      }
       if (result.message) setToast({ text: result.message });
       if (result.reload !== false) selection.clear();
       onDone?.(action, result);

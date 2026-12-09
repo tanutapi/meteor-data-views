@@ -219,7 +219,10 @@ export function FormView<T extends { _id: string }>(props: FormViewProps<T>) {
         { ids: [recordId] },
         action.params?.length ? params : undefined,
       );
-      if (result.download) downloadFile(result.download.filename, result.download.content, result.download.mimeType);
+      if (result.download) {
+        const d = result.download;
+        downloadFile(d.filename, d.content, d.mimeType, d.base64);
+      }
       if (result.message) setToast({ text: result.message });
       // Method results arrive after the data they changed, so a deleted record is already gone.
       if (!collection.findOne({ _id: recordId } as Mongo.Selector<T>)) (onDeleted ?? onBack)?.();

@@ -4,6 +4,10 @@ All notable changes to `@tanutapi/meteor-data-views`. Entries marked **Requires 
 
 ## Unreleased
 
+- New: `download.base64` in an action result downloads binary files such as .xlsx (content sent base64-encoded).
+
+## Unreleased
+
 - New: `{count:user:users}` in an action's `confirm` text picks the singular or plural word.
 - New: `searchOnly` fields with a server `search` handler on `defineListSource`, to filter on data from other collections (e.g. users with a qualification or a role). Never published.
 - New: action params of type `many2one` and `tags` with a `relation` (a picker in the dialog; many2one ids are checked against the relation).

@@ -98,7 +98,7 @@ Over `maxRecords` (with ids, or after "Select all" on a big search) the action d
 
 The handler also gets `params`: the checked values of the action's `params` (`{}` without them).
 
-A handler can return `message` (shown as a toast), `download` (saved by the browser) and `reload: false` to keep the selection.
+A handler can return `message` (shown as a toast), `download` (saved by the browser; for a binary file such as .xlsx send `{ filename, content: base64, mimeType, base64: true }`) and `reload: false` to keep the selection.
 
 ## Client
 
