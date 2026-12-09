@@ -4,6 +4,9 @@ All notable changes to `@tanutapi/meteor-data-views`. Entries marked **Requires 
 
 ## Unreleased
 
+- New: `many2one` fields with `defineRelation` on the server: label shown in lists and forms, a searchable picker in the form, group-by, and a server check that the picked id is inside the relation's scope.
+- New: `tags` fields (string lists as chips), with optional suggestions from a relation.
+- New: virtual fields (`virtual: { from, get }`) for values not stored at their own name, such as a user's first email. Editable ones are saved by `write.handler` / `create.handler`.
 - New: dotted field names such as `profile.name` read and write embedded documents in lists, forms, search, sorting and grouping. Paths with array indexes, and a field that is the parent of another field, are refused by `defineModel`.
 - New: `render` on list columns draws a cell yourself, and a column without `field` (with `name` and `render`) is a computed column, e.g. data from another collection or a button.
 - New: `write.handler` and `create.handler` on `defineListSource` save through your own code (for example an existing method with an audit trail) after the built-in checks, instead of the default `$set` / insert.

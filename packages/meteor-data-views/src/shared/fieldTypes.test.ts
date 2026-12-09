@@ -1,0 +1,126 @@
+import { describe, expect, it } from 'vitest';
+import { defineModel, readField } from './model';
+import { domainToSelector, modelProjection } from './query';
+import { checkFieldValue, isEmptyValue, missingRequired, sameValue, sanitizeValues } from './record';
+import { formatValue } from './format';
+import { isGroupable } from './groups';
+
+const model = defineModel({
+  name: 'test.users',
+  fields: [
+    { name: 'username', type: 'char', searchable: true },
+    { name: 'profile.idDepartment', type: 'many2one', relation: 'departments', searchable: true, editable: true },
+    { name: 'profile.groups', type: 'tags', relation: 'groups', searchable: true, editable: true, maxItems: 3, maxLength: 5 },
+    {
+      name: 'email',
+      type: 'char',
+      editable: true,
+      virtual: { from: ['emails.address'], get: (doc: any) => doc.emails?.[0]?.address },
+    },
+  ],
+});
+const field = (name: string) => model.fields.find((f) => f.name === name)!;
+
+describe('model rules for the new field types', () => {
+  it('needs a relation on many2one, and only many2one / tags take one', () => {
+    expect(() => defineModel({ name: 'x', fields: [{ name: 'a', type: 'many2one' }] })).toThrow(/relation/);
+    expect(() => defineModel({ name: 'x', fields: [{ name: 'a', type: 'char', relation: 'r' }] })).toThrow(/relation/);
+  });
+
+  it('refuses searchable virtual fields and virtual fields without from/get', () => {
+    const get = () => 1;
+    expect(() =>
+      defineModel({ name: 'x', fields: [{ name: 'v', type: 'char', searchable: true, virtual: { from: ['a'], get } }] }),
+    ).toThrow(/can't be searchable/);
+    expect(() => defineModel({ name: 'x', fields: [{ name: 'v', type: 'char', virtual: { from: [], get } }] })).toThrow(/from/);
+    expect(() =>
+      defineModel({ name: 'x', fields: [{ name: 'v', type: 'char', virtual: { from: ['a.$b'], get } }] }),
+    ).toThrow(/invalid path/);
+  });
+
+  it('refuses a virtual name that clashes with a stored path, and overlapping from paths', () => {
+    const get = () => 1;
+    expect(() =>
+      defineModel({ name: 'x', fields: [{ name: 'profile.name', type: 'char' }, { name: 'profile', type: 'char', virtual: { from: ['p'], get } }] }),
+    ).toThrow(/overlaps/);
+    expect(() =>
+      defineModel({ name: 'x', fields: [{ name: 'emails', type: 'char' }, { name: 'email', type: 'char', virtual: { from: ['emails.address'], get } }] }),
+    ).toThrow(/overlap/);
+  });
+
+  it('publishes the from paths of virtual fields instead of their name', () => {
+    const p = modelProjection(model);
+    expect(p).toMatchObject({ 'emails.address': 1, 'profile.idDepartment': 1, 'profile.groups': 1 });
+    expect(p).not.toHaveProperty('email');
+  });
+
+  it('reads virtual and dotted values', () => {
+    const doc = { username: 'a', emails: [{ address: 'a@x.io' }], profile: { idDepartment: 'd1' } };
+    expect(readField(field('email'), doc)).toBe('a@x.io');
+    expect(readField(field('profile.idDepartment'), doc)).toBe('d1');
+  });
+});
+
+describe('many2one values', () => {
+  it('accepts an id or null', () => {
+    expect(checkFieldValue(field('profile.idDepartment'), 'd1')).toBe('d1');
+    expect(checkFieldValue(field('profile.idDepartment'), null)).toBeNull();
+    expect(() => checkFieldValue(field('profile.idDepartment'), '')).toThrow();
+    expect(() => checkFieldValue(field('profile.idDepartment'), { $ne: 1 })).toThrow();
+  });
+
+  it('filters by id and can be grouped', () => {
+    expect(domainToSelector(model, [{ field: 'profile.idDepartment', op: '=', value: 'd1' }])).toEqual({ 'profile.idDepartment': 'd1' });
+    expect(() => domainToSelector(model, [{ field: 'profile.idDepartment', op: '>', value: 'd1' }])).toThrow();
+    expect(isGroupable(field('profile.idDepartment'))).toBe(true);
+  });
+});
+
+describe('tags values', () => {
+  const tags = field('profile.groups');
+
+  it('trims, drops empties and duplicates', () => {
+    expect(checkFieldValue(tags, [' A ', 'B', 'A', ''])).toEqual(['A', 'B']);
+  });
+
+  it('enforces type, length and count', () => {
+    expect(() => checkFieldValue(tags, 'A')).toThrow(/list/);
+    expect(() => checkFieldValue(tags, [1])).toThrow(/text/);
+    expect(() => checkFieldValue(tags, ['TOOLONG'])).toThrow(/5 characters/);
+    expect(() => checkFieldValue(tags, ['A', 'B', 'C', 'D'])).toThrow(/at most 3/);
+  });
+
+  it('counts an empty list as empty for required', () => {
+    expect(isEmptyValue([])).toBe(true);
+    const m = defineModel({ name: 'r', fields: [{ name: 't', type: 'tags', required: true, editable: true }] });
+    expect(missingRequired(m, { t: [] })).toHaveLength(1);
+  });
+
+  it('compares lists by value', () => {
+    expect(sameValue(['A', 'B'], ['A', 'B'])).toBe(true);
+    expect(sameValue(['A', 'B'], ['B', 'A'])).toBe(false);
+  });
+
+  it('searches inside the list and checks set / not set on elements', () => {
+    expect(domainToSelector(model, [{ field: 'profile.groups', op: 'ilike', value: 'cr' }])).toEqual({
+      'profile.groups': { $regex: 'cr', $options: 'i' },
+    });
+    expect(domainToSelector(model, [{ field: 'profile.groups', op: 'set' }])).toEqual({
+      'profile.groups': { $elemMatch: { $nin: [null, ''] } },
+    });
+    expect(domainToSelector(model, [{ field: 'profile.groups', op: 'not set' }])).toEqual({
+      $nor: [{ 'profile.groups': { $elemMatch: { $nin: [null, ''] } } }],
+    });
+    expect(isGroupable(tags)).toBe(false);
+  });
+
+  it('formats as a comma list', () => {
+    expect(formatValue(tags, ['A', 'B'])).toBe('A, B');
+  });
+});
+
+describe('editable virtual fields', () => {
+  it('pass the client checks like any editable field', () => {
+    expect(sanitizeValues(model, { email: 'b@x.io' })).toEqual({ email: 'b@x.io' });
+  });
+});

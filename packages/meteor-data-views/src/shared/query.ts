@@ -79,7 +79,11 @@ function coerceScalar(field: FieldDef, value: unknown): unknown {
   switch (field.type) {
     case 'char':
     case 'text':
+    case 'tags':
       if (typeof value !== 'string') throw new QueryError(`${field.name}: expected a string`);
+      return value;
+    case 'many2one':
+      if (typeof value !== 'string' || value === '' || value.length > 200) throw new QueryError(`${field.name}: expected a record id`);
       return value;
     case 'selection': {
       if (typeof value !== 'string' || !field.selection!.some(([v]) => v === value)) {
@@ -121,7 +125,7 @@ function conditionToSelector(model: ModelDef, cond: Condition): Record<string, u
     case '>=':
     case '<':
     case '<=':
-      if (field.type === 'boolean' || field.type === 'selection') {
+      if (['boolean', 'selection', 'many2one', 'tags'].includes(field.type)) {
         throw new QueryError(`${name}: operator ${cond.op} not allowed`);
       }
       return { [name]: { [COMPARE_OPS[cond.op]]: coerceScalar(field, cond.value) } };
@@ -134,7 +138,7 @@ function conditionToSelector(model: ModelDef, cond: Condition): Record<string, u
       return { [name]: { [cond.op === 'in' ? '$in' : '$nin']: values } };
     }
     case 'ilike': {
-      if (field.type !== 'char' && field.type !== 'text') {
+      if (field.type !== 'char' && field.type !== 'text' && field.type !== 'tags') {
         throw new QueryError(`${name}: ilike only works on text fields`);
       }
       const text = coerceScalar(field, cond.value) as string;
@@ -142,8 +146,11 @@ function conditionToSelector(model: ModelDef, cond: Condition): Record<string, u
       return { [name]: { $regex: escapeRegExp(text), $options: 'i' } };
     }
     case 'set':
+      // A tags field is set when it holds at least one non-empty tag.
+      if (field.type === 'tags') return { [name]: { $elemMatch: { $nin: [null, ''] } } };
       return { [name]: { $nin: [null, ''] } };
     case 'not set':
+      if (field.type === 'tags') return { $nor: [{ [name]: { $elemMatch: { $nin: [null, ''] } } }] };
       return { [name]: { $in: [null, ''] } };
     default:
       throw new QueryError(`unknown operator "${String((cond as Condition).op)}"`);
@@ -207,10 +214,13 @@ export function normalizePaging(
   return { offset: o, limit: l };
 }
 
-/** Projection that publishes only the model's declared fields. */
+/** Projection that publishes only the model's declared fields (virtual fields: their `from` paths). */
 export function modelProjection(model: ModelDef): Record<string, 1> {
   const out: Record<string, 1> = {};
-  for (const f of model.fields) out[f.name] = 1;
+  for (const f of model.fields) {
+    if (f.virtual) for (const p of f.virtual.from) out[p] = 1;
+    else out[f.name] = 1;
+  }
   return out;
 }
 

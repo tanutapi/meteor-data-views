@@ -10,6 +10,8 @@ export * from '../shared/format';
 export * from '../shared/actions';
 export * from '../shared/record';
 export * from '../shared/live';
+export * from '../shared/relation';
+export * from '../shared/path';
 export { useListSource, type UseListSourceOptions, type ListSourceState, type ListLiveState } from './useListSource';
 export { useListGroups, type ListGroupsState } from './useListGroups';
 export { useLiveSignal, type LiveSignalState } from './useLiveSignal';

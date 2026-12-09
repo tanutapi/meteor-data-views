@@ -16,6 +16,8 @@ export function formatValue(field: FieldDef, value: unknown): string {
       return value ? 'Yes' : 'No';
     case 'selection':
       return field.selection?.find(([v]) => v === value)?.[1] ?? String(value);
+    case 'tags':
+      return Array.isArray(value) ? value.filter((t) => t !== null && t !== '').join(', ') : String(value);
     case 'date':
       return value instanceof Date ? value.toLocaleDateString() : String(value);
     case 'datetime':
