@@ -22,7 +22,49 @@ export const PartnerModel = defineModel({
 
 ## Field types
 
-`char`, `text`, `integer`, `float`, `monetary`, `boolean`, `date`, `datetime`, `selection`.
+`char`, `text`, `integer`, `float`, `monetary`, `boolean`, `date`, `datetime`, `selection`, `many2one`, `tags`.
+
+### many2one
+
+The id of a record in another collection, shown by its label, like Odoo's many2one. Name a relation, then register it on the server:
+
+```ts
+// shared model
+{ name: 'profile.idDepartment', type: 'many2one', relation: 'departments', label: 'Department', searchable: true, editable: true },
+
+// server
+import { defineRelation } from '@tanutapi/meteor-data-views/server';
+
+defineRelation({
+  name: 'departments',
+  collection: Departments,
+  label: 'name',                                   // shown and searched; default `name`
+  scope: (userId) => (userId ? { enabled: { $ne: false } } : null), // what may be seen and picked
+});
+```
+
+The relation adds methods `mdv.rel.<name>.search` and `mdv.rel.<name>.labels`, which only read `_id` and the label field. The list and form show the label (fetched in one batch per page). The form shows a searchable dropdown. On save the server refuses an id outside the relation's `scope`. Lists can filter on the id (`=`, `!=`, `in`, set) and group by it.
+
+Labels are cached in the browser and fetched again after a minute, so a renamed record updates without a reload; call `clearRelationLabels(name?)` from the client to refresh them at once. The cache empties when the logged-in user changes. Without `scope`, `defineRelation` logs a warning in development, because every logged-in user can then look up every label.
+
+Limits for now: grouping and sorting on a many2one field order by the stored id, not by the label, and the search bar can't search a many2one by its label yet.
+
+### tags
+
+A list of strings edited as chips (Enter or comma adds, × removes). The server trims values, drops empties and duplicates, and checks `maxLength` per tag (default 100) and `maxItems` (default 200). With `relation`, the input suggests the relation's labels as you type. Search with `ilike` matches any tag. `set` means at least one non-empty tag.
+
+## Virtual fields
+
+A field whose value isn't stored at its name, e.g. the first email of a Meteor user:
+
+```ts
+{
+  name: 'email', type: 'char', label: 'Email', editable: true,
+  virtual: { from: ['emails.address'], get: (doc) => doc.emails?.[0]?.address },
+},
+```
+
+The server publishes the `from` paths instead of the name, and the list and form read the value with `get`. Virtual fields can't be searched, sorted or grouped. An editable virtual field needs `write.handler` (and `create.handler` if `create` is on), which decide how to store it: `defineListSource` refuses to start without them. See [[Form View]].
 
 ## Embedded fields
 

@@ -93,6 +93,7 @@ export function suggestionsFor(model: ModelDef, spec: SearchSpec, input: string)
     switch (field.type) {
       case 'char':
       case 'text':
+      case 'tags':
         out.push({ field: field.name, value: { value: text, label: text, op: sf.op ?? 'ilike' }, text: `Search ${label} for: ${text}` });
         break;
       case 'selection': {

@@ -1,6 +1,6 @@
 import { validateActionDefs, type ActionDef } from './actions';
 import { AGGREGATORS, type Aggregator } from './aggregates';
-import { isValidFieldPath, pathsOverlap } from './path';
+import { isValidFieldPath, pathsOverlap, getPath } from './path';
 
 /**
  * A model describes a collection the way an Odoo model does: a technical name
@@ -17,7 +17,24 @@ export type FieldType =
   | 'boolean'
   | 'date'
   | 'datetime'
-  | 'selection';
+  | 'selection'
+  /** Id of a record in another collection, shown by its label (Odoo's many2one). Needs `relation`. */
+  | 'many2one'
+  /** A list of strings, edited as chips (like Odoo's many2many_tags, but storing the strings). */
+  | 'tags';
+
+/**
+ * A field that isn't stored at its own name: the server publishes the `from`
+ * paths and the client reads the value with `get`. Virtual fields can't be
+ * searched, sorted or grouped. An editable virtual field needs the list
+ * source's `write.handler` (and `create.handler`), which decide how to store it.
+ */
+export interface VirtualField {
+  /** Stored paths the value is read from (published instead of the field's name). */
+  from: ReadonlyArray<string>;
+  /** Reads the value from a record that holds the `from` paths. */
+  get: (doc: any) => unknown;
+}
 
 export interface FieldDef {
   /**
@@ -52,8 +69,17 @@ export interface FieldDef {
   required?: boolean;
   /** Value for new records: a constant, or a function called when the form opens. */
   default?: unknown | (() => unknown);
-  /** Longest text the server accepts. Default 1,000 for `char`, 100,000 for `text`. */
+  /** Longest text the server accepts. Default 1,000 for `char`, 100,000 for `text`, 100 per tag. */
   maxLength?: number;
+  /**
+   * `many2one`: name of a relation registered on the server with `defineRelation`
+   * (the collection to pick from). `tags`: optional, suggests the relation's labels.
+   */
+  relation?: string;
+  /** `tags` only: most tags the server accepts. Default 200. */
+  maxItems?: number;
+  /** Not stored at `name`; see VirtualField. */
+  virtual?: VirtualField;
 }
 
 export interface ModelDef {
@@ -68,6 +94,18 @@ export interface ModelDef {
 
 export function defineModel(model: ModelDef): ModelDef {
   const seen = new Set<string>();
+  // Stored paths the projection will hold, to refuse parent/child clashes.
+  const stored: string[] = [];
+  const addStored = (path: string, owner: string) => {
+    for (const other of stored) {
+      if (other !== path && pathsOverlap(other, path)) {
+        throw new Error(
+          `meteor-data-views: fields "${other}" and "${path}" overlap in model ${model.name}; declare one or the other (field "${owner}")`,
+        );
+      }
+    }
+    if (!stored.includes(path)) stored.push(path);
+  };
   for (const field of model.fields) {
     if (!isValidFieldPath(field.name)) {
       throw new Error(`meteor-data-views: invalid field name "${field.name}" in model ${model.name}`);
@@ -75,12 +113,28 @@ export function defineModel(model: ModelDef): ModelDef {
     if (seen.has(field.name)) {
       throw new Error(`meteor-data-views: duplicate field "${field.name}" in model ${model.name}`);
     }
-    for (const other of seen) {
-      if (pathsOverlap(other, field.name)) {
-        throw new Error(
-          `meteor-data-views: fields "${other}" and "${field.name}" overlap in model ${model.name}; declare one or the other`,
-        );
+    if (field.virtual) {
+      const v = field.virtual;
+      if (!Array.isArray(v.from) || v.from.length === 0 || typeof v.get !== 'function') {
+        throw new Error(`meteor-data-views: virtual field "${field.name}" needs \`from\` paths and a \`get\` function`);
       }
+      if (field.searchable || field.sortable || field.aggregate) {
+        throw new Error(`meteor-data-views: virtual field "${field.name}" can't be searchable, sortable or aggregated`);
+      }
+      for (const path of v.from) {
+        if (!isValidFieldPath(path)) {
+          throw new Error(`meteor-data-views: invalid path "${path}" in virtual field "${field.name}"`);
+        }
+        addStored(path, field.name);
+      }
+    } else {
+      addStored(field.name, field.name);
+    }
+    if (field.type === 'many2one' && !field.relation) {
+      throw new Error(`meteor-data-views: many2one field "${field.name}" needs a relation`);
+    }
+    if (field.relation !== undefined && field.type !== 'many2one' && field.type !== 'tags') {
+      throw new Error(`meteor-data-views: only many2one and tags fields take a relation ("${field.name}")`);
     }
     seen.add(field.name);
     if (field.type === 'selection' && !field.selection?.length) {
@@ -96,6 +150,12 @@ export function defineModel(model: ModelDef): ModelDef {
     }
     if (field.name === '_id' && field.editable) {
       throw new Error(`meteor-data-views: _id can't be editable in model ${model.name}`);
+    }
+  }
+  // A virtual name that is also a stored path would be confusing; refuse it.
+  for (const field of model.fields) {
+    if (field.virtual && stored.some((p) => pathsOverlap(p, field.name)) && !field.virtual.from.includes(field.name)) {
+      throw new Error(`meteor-data-views: virtual field "${field.name}" overlaps a stored field in model ${model.name}`);
     }
   }
   validateActionDefs(model.name, model.actions);
@@ -124,4 +184,10 @@ export function sortableFields(model: ModelDef): FieldDef[] {
 
 export function editableFields(model: ModelDef): FieldDef[] {
   return model.fields.filter((f) => f.editable);
+}
+
+/** A field's value in a record: the embedded path, or the virtual getter. */
+export function readField(field: FieldDef, doc: unknown): unknown {
+  if (!doc) return undefined;
+  return field.virtual ? field.virtual.get(doc) : getPath(doc, field.name);
 }

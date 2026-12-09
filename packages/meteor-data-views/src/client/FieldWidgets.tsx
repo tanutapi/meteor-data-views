@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { FieldDef } from '../shared/model';
 import { formatValue } from '../shared/format';
+import { Many2oneInput, RelationLabel, TagsInput, TagsView } from './relation';
 
 export type FieldWidgetName = 'email' | 'phone' | 'url' | 'radio';
 
@@ -56,6 +57,20 @@ export function FieldWidget(props: FieldWidgetProps) {
   const cls = `mdv-input${invalid ? ' is-invalid' : ''}`;
 
   if (readonly) {
+    if (field.type === 'many2one') {
+      return (
+        <span id={id} className="mdv-field-readonly">
+          <RelationLabel relation={field.relation} id={value} />
+        </span>
+      );
+    }
+    if (field.type === 'tags') {
+      return (
+        <span id={id} className="mdv-field-readonly">
+          <TagsView value={value} />
+        </span>
+      );
+    }
     if (field.type === 'boolean') {
       return <input id={id} type="checkbox" className="mdv-checkbox" checked={!!value} disabled readOnly />;
     }
@@ -75,6 +90,30 @@ export function FieldWidget(props: FieldWidgetProps) {
   }
 
   switch (field.type) {
+    case 'many2one':
+      return (
+        <Many2oneInput
+          id={id}
+          relation={field.relation!}
+          value={value}
+          invalid={invalid}
+          required={required}
+          placeholder={placeholder}
+          onChange={onChange}
+        />
+      );
+    case 'tags':
+      return (
+        <TagsInput
+          id={id}
+          relation={field.relation}
+          value={value}
+          invalid={invalid}
+          placeholder={placeholder}
+          maxLength={field.maxLength}
+          onChange={onChange}
+        />
+      );
     case 'boolean':
       return (
         <input

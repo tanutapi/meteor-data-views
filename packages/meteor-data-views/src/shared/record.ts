@@ -32,6 +32,8 @@ export class RecordError extends Error {
 
 const MAX_KEYS = 200;
 const DEFAULT_MAX = { char: 1000, text: 100000 } as const;
+const DEFAULT_TAG_MAX = 100;
+const DEFAULT_MAX_TAGS = 200;
 
 export function writeMethodName(model: ModelDef) {
   return `mdv.${model.name}.write`;
@@ -41,9 +43,14 @@ export function createMethodName(model: ModelDef) {
   return `mdv.${model.name}.create`;
 }
 
-/** Odoo's notion of "not set": null, undefined, an empty or blank string. */
+/** Odoo's notion of "not set": null, undefined, an empty or blank string, an empty list. */
 export function isEmptyValue(value: unknown): boolean {
-  return value === null || value === undefined || (typeof value === 'string' && value.trim() === '');
+  return (
+    value === null ||
+    value === undefined ||
+    (typeof value === 'string' && value.trim() === '') ||
+    (Array.isArray(value) && value.length === 0)
+  );
 }
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
@@ -69,6 +76,25 @@ export function checkFieldValue(field: FieldDef, value: unknown): unknown {
     case 'selection':
       if (typeof value !== 'string' || !field.selection!.some(([v]) => v === value)) return bad('unknown value');
       return value;
+    case 'many2one':
+      // Whether the id exists (and may be picked) is checked by the server's relation.
+      if (typeof value !== 'string' || value === '' || value.length > 200) return bad('expected a record');
+      return value;
+    case 'tags': {
+      if (!Array.isArray(value)) return bad('expected a list');
+      const max = field.maxItems ?? DEFAULT_MAX_TAGS;
+      const maxLen = field.maxLength ?? DEFAULT_TAG_MAX;
+      const out: string[] = [];
+      for (const tag of value) {
+        if (typeof tag !== 'string') return bad('expected text tags');
+        const t = tag.trim();
+        if (t === '') continue;
+        if (t.length > maxLen) return bad(`tags of at most ${maxLen} characters`);
+        if (!out.includes(t)) out.push(t);
+      }
+      if (out.length > max) return bad(`at most ${max} tags`);
+      return out;
+    }
     case 'integer':
       if (typeof value !== 'number' || !Number.isSafeInteger(value)) return bad('expected a whole number');
       return value;
@@ -138,5 +164,6 @@ export function defaultValues(model: ModelDef): RecordValues {
 export function sameValue(a: unknown, b: unknown): boolean {
   if (isEmptyValue(a) && isEmptyValue(b)) return true;
   if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
   return Object.is(a, b);
 }

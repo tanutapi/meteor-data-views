@@ -3,7 +3,8 @@ import type { Mongo } from 'meteor/mongo';
 import { fieldLabel, getField, type FieldDef, type ModelDef } from '../shared/model';
 import type { Domain, SortSpec } from '../shared/query';
 import { formatValue, isNumericField } from '../shared/format';
-import { getPath } from '../shared/path';
+import { readField } from '../shared/model';
+import { RelationLabel, TagsView } from './relation';
 import { groupKeyDomain, groupKeyLabel, type ListGroup } from '../shared/groups';
 import { aggregateDisplayField, type Aggregates } from '../shared/aggregates';
 import { useListSource, type ListSourceState } from './useListSource';
@@ -426,7 +427,7 @@ function Row({ row, level, isNew = false }: { row: any; level: number; isNew?: b
         />
       </td>
       {columns.map((col, ci) => {
-        const value = col.field ? getPath(row, col.field.name) : undefined;
+        const value = col.field ? readField(col.field, row) : undefined;
         const pin = stickyProps(stickyLeft, ci, col.numeric ? 'is-numeric' : '');
         return (
           <td key={col.key} className={pin.className} style={pin.style}>
@@ -434,6 +435,10 @@ function Row({ row, level, isNew = false }: { row: any; level: number; isNew?: b
               col.render(row, value)
             ) : !col.field ? null : col.field.type === 'boolean' ? (
               <input type="checkbox" checked={!!value} disabled aria-label={col.label} />
+            ) : col.field.type === 'many2one' ? (
+              <RelationLabel relation={col.field.relation} id={value} />
+            ) : col.field.type === 'tags' ? (
+              <TagsView value={value} max={3} />
             ) : (
               formatValue(col.field, value)
             )}
@@ -475,7 +480,15 @@ function GroupLevel({ domain, level }: { domain: Domain; level: number }) {
         <GroupRow
           key={JSON.stringify(g.key)}
           group={g}
-          label={fieldDef ? groupKeyLabel(fieldDef, g.key) : String(g.key)}
+          label={
+            fieldDef?.type === 'many2one' && g.key !== null && g.key !== '' ? (
+              <RelationLabel relation={fieldDef.relation} id={g.key} />
+            ) : fieldDef ? (
+              groupKeyLabel(fieldDef, g.key)
+            ) : (
+              String(g.key)
+            )
+          }
           domain={domain}
           level={level}
         />
@@ -491,7 +504,7 @@ function GroupLevel({ domain, level }: { domain: Domain; level: number }) {
   );
 }
 
-function GroupRow({ group, label, domain, level }: { group: ListGroup; label: string; domain: Domain; level: number }) {
+function GroupRow({ group, label, domain, level }: { group: ListGroup; label: React.ReactNode; domain: Domain; level: number }) {
   const { model, groupBy, columns, firstAggregate, colCount, hasOptional } = useCtx();
   const [open, setOpen] = useState(false);
   // The label spans the checkbox and the columns before the first aggregate.

@@ -31,6 +31,7 @@ export function customOperators(field: FieldDef): OperatorOption[] {
   switch (field.type) {
     case 'char':
     case 'text':
+    case 'tags':
       return [
         { op: 'ilike', label: 'contains' },
         { op: '=', label: 'is equal to' },

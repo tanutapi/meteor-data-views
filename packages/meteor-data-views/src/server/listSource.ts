@@ -30,6 +30,8 @@ import {
 } from '../shared/record';
 import { checkActionHandlers, isActionTarget, type ActionResult, type ActionTarget } from '../shared/actions';
 import { expandPaths } from '../shared/path';
+import { relationAllows } from './relation';
+import { fieldLabel } from '../shared/model';
 import { isLiveKey, LIVE_SIGNAL_COLLECTION, livePublicationName, liveWatchedFields } from '../shared/live';
 
 type Selector = Record<string, unknown>;
@@ -288,6 +290,29 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
     throw e;
   };
 
+  // A many2one value must be a record of its relation that this user may pick.
+  const checkRelations = async (values: RecordValues, userId: string | null) => {
+    const errors: { field: string; message: string }[] = [];
+    for (const f of model.fields) {
+      if (f.type !== 'many2one' || !f.relation) continue;
+      const v = values[f.name];
+      if (typeof v !== 'string') continue;
+      if (!(await relationAllows(f.relation, userId, v))) {
+        errors.push({ field: f.name, message: `${fieldLabel(f)}: unknown record` });
+      }
+    }
+    if (errors.length) toMeteorError(new RecordError(errors));
+  };
+
+  // Editable virtual fields aren't stored at their name, so only app code can save them.
+  const editableVirtual = model.fields.filter((f) => f.virtual && f.editable).map((f) => f.name);
+  if (editableVirtual.length && write && !write.handler) {
+    throw new Error(`meteor-data-views: model ${model.name} has editable virtual fields (${editableVirtual.join(', ')}); give write.handler`);
+  }
+  if (editableVirtual.length && create && !create.handler) {
+    throw new Error(`meteor-data-views: model ${model.name} has editable virtual fields (${editableVirtual.join(', ')}); give create.handler`);
+  }
+
   if (write) {
     Meteor.methods({
       async [writeMethodName(model)](this: Meteor.MethodThisType, params: WriteParams): Promise<void> {
@@ -311,6 +336,7 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
           return toMeteorError(e);
         }
         if (Object.keys(values).length === 0) return;
+        await checkRelations(values, this.userId);
         await write.validate?.(values, doc, this.userId);
         if (write.handler) {
           await write.handler(values, doc, this.userId);
@@ -346,6 +372,7 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
         } catch (e) {
           return toMeteorError(e);
         }
+        await checkRelations(values, this.userId);
         await create.validate?.(values, this.userId);
         const serverValues = (await create.defaults?.(this.userId)) ?? {};
         const merged = { ...values, ...serverValues };

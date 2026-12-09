@@ -2,9 +2,8 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { Meteor } from 'meteor/meteor';
 import type { Mongo } from 'meteor/mongo';
 import { useSubscribe, useTracker } from 'meteor/react-meteor-data';
-import { fieldLabel, getField, type ModelDef } from '../shared/model';
+import { fieldLabel, getField, readField, type ModelDef } from '../shared/model';
 import { listPublicationName } from '../shared/query';
-import { getPath } from '../shared/path';
 import {
   createMethodName,
   defaultValues,
@@ -96,7 +95,7 @@ export function useFormRecord<T extends { _id: string }>(
     if (!record) return {};
     const out: RecordValues = { _id: record._id };
     for (const f of model.fields) {
-      const v = getPath(record, f.name);
+      const v = readField(f, record);
       if (v !== undefined) out[f.name] = v;
     }
     return out;

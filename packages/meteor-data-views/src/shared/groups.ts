@@ -26,7 +26,7 @@ export interface GroupPage {
   aggregates?: Aggregates;
 }
 
-const GROUPABLE = new Set(['char', 'selection', 'boolean', 'integer', 'date', 'datetime']);
+const GROUPABLE = new Set(['char', 'selection', 'boolean', 'integer', 'date', 'datetime', 'many2one']);
 
 /** A field can be grouped on when it is searchable and of a groupable type. */
 export function isGroupable(field: FieldDef | undefined): field is FieldDef {
