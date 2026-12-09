@@ -17,7 +17,7 @@ defineListSource({
 });
 ```
 
-Without `scope`, any logged-in user can read every record.
+Without `scope`, any logged-in user can read every record, and the server logs a warning in development. Pass `scope: (userId) => (userId ? {} : null)` if that is really what you want.
 
 It registers, for model `res.partner`:
 
@@ -42,7 +42,7 @@ const list = useListSource(PartnerModel, Partners, {
   sort: [{ field: 'name', dir: 'asc' }],
   limit: 80,
   enabled: true,      // false skips loading, e.g. while the list is grouped
-  refreshKey,         // change it to reload, e.g. after an action or search.refreshKey
+  refreshKey,         // change it to reload, e.g. after an action
   aggregates: true,   // footer totals for aggregate fields, once per search (default true)
   live: 'auto',       // optional: true / 'auto' / 'notify', see [[Live Lists]]
 });

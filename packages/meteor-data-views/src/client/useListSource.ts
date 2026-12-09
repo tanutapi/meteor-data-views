@@ -12,6 +12,7 @@ import {
   type SortSpec,
 } from '../shared/query';
 import { normalizeLiveMode, type LiveMode } from '../shared/live';
+import { useReloadKey } from './searchRun';
 import { useLiveSignal } from './useLiveSignal';
 
 export interface UseListSourceOptions {
@@ -104,6 +105,8 @@ export function useListSource<T extends { _id: string }>(
   }: UseListSourceOptions = {},
 ): ListSourceState<T> {
   const liveMode = normalizeLiveMode(live);
+  // Includes Enter in the search bar (see searchRun.ts).
+  const reloadKey = useReloadKey(refreshKey, domain);
   const signal = useLiveSignal(model, domain, liveMode !== null);
   // The server counter the data on screen reflects, and a tick that goes up on
   // every live reload. A new subscription (new domain) only sets the baseline.
@@ -117,10 +120,10 @@ export function useListSource<T extends { _id: string }>(
       setTick((t) => t + 1);
     }
   }
-  // A new refreshKey reloads the list, so a pending 'notify' change is now shown.
-  const [seenRefreshKey, setSeenRefreshKey] = useState(refreshKey);
-  if (!Object.is(seenRefreshKey, refreshKey)) {
-    setSeenRefreshKey(refreshKey);
+  // A new reload key reloads the list, so a pending 'notify' change is now shown.
+  const [seenReloadKey, setSeenReloadKey] = useState(reloadKey);
+  if (!Object.is(seenReloadKey, reloadKey)) {
+    setSeenReloadKey(reloadKey);
     if (liveMode && signal.version !== null && shown?.key === signal.key && shown.v !== signal.version) {
       setShown({ key: signal.key, v: signal.version });
     }
@@ -165,7 +168,7 @@ export function useListSource<T extends { _id: string }>(
     const quiet = lastQuietKey.current !== quietKey;
     lastQuietKey.current = quietKey;
     if (!quiet) setCalling(true);
-    const aggKey = [JSON.stringify([domain]), nonce, refreshKey, quietKey];
+    const aggKey = [JSON.stringify([domain]), nonce, reloadKey, quietKey];
     const prev = aggregatesFor.current;
     const needAggregates =
       wantsAggregates && !(prev && prev.length === aggKey.length && prev.every((p, i) => Object.is(p, aggKey[i])));
@@ -212,7 +215,7 @@ export function useListSource<T extends { _id: string }>(
         if (id === requestId.current) setCalling(false);
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [model.name, queryKey, effectiveOffset, nonce, enabled, refreshKey, quietKey]);
+  }, [model.name, queryKey, effectiveOffset, nonce, enabled, reloadKey, quietKey]);
 
   const isSubLoading = useSubscribe(page.ids.length ? listPublicationName(model) : undefined, page.ids);
   const subLoading = isSubLoading();

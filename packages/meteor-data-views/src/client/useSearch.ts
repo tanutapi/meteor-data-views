@@ -14,6 +14,7 @@ import {
   type FieldFacetValue,
   type SearchSpec,
 } from '../shared/search';
+import { tagSearchRun } from './searchRun';
 
 export interface UseSearchOptions {
   /** Filters active when the view opens, by name (Odoo's `search_default_*`). */
@@ -41,11 +42,10 @@ export interface SearchModel {
   clear: () => void;
   /**
    * Goes up each time the search is run again with the same facets (Enter in
-   * the search bar). Pass it in `refreshKey` of `useListSource` and `ListView`
-   * so the list reloads.
+   * the search bar). Lists given `search.domain` reload by themselves.
    */
   refreshKey: number;
-  /** Runs the current search again: bumps `refreshKey`. */
+  /** Runs the current search again, like Enter in the search bar. */
   refresh: () => void;
 }
 
@@ -59,7 +59,9 @@ export function useSearch(model: ModelDef, spec: SearchSpec, options: UseSearchO
   });
 
   const [refreshKey, setRefreshKey] = useState(0);
-  const domain = useMemo(() => facetsToDomain(spec, facets), [spec, facets]);
+  // A new domain (same content, tagged with the run) on every refresh, so lists
+  // and groups given `search.domain` reload without extra wiring.
+  const domain = useMemo(() => tagSearchRun(facetsToDomain(spec, facets), refreshKey), [spec, facets, refreshKey]);
   const groupBy = useMemo(() => facetsGroupBy(facets), [facets]);
 
   const actions = {

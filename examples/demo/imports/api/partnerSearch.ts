@@ -17,6 +17,14 @@ export const partnerSearch: SearchSpec = {
         { field: 'credit', op: '>', value: 500 },
       ],
     },
+    // Relative filter: the domain is a function, run on every search (and on
+    // Enter), so "last 24 hours" always ends now.
+    {
+      name: 'recent',
+      label: 'Last 24 hours',
+      group: 'recent',
+      domain: () => [{ field: 'createdAt', op: '>=', value: new Date(Date.now() - 24 * 60 * 60 * 1000) }],
+    },
     // Date filter: offers months, quarters and years on createdAt.
     { name: 'created', label: 'Created on', date: 'createdAt' },
   ],

@@ -9,6 +9,7 @@ import { useListSource, type ListSourceState } from './useListSource';
 import { useListGroups } from './useListGroups';
 import { Pager } from './Pager';
 import { OptionalColumnsToggle, useColumnVisibility } from './OptionalColumns';
+import { useReloadKey } from './searchRun';
 
 export interface ListColumn {
   field: string;
@@ -255,6 +256,8 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [goneIds]);
 
+  // Open groups and the records inside them also reload on Enter in the search bar.
+  const reloadKey = useReloadKey(refreshKey, domain);
   const ctx: Ctx = {
     model,
     collection,
@@ -267,7 +270,7 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
     onRowClick,
     stickyLeft,
     allSelected,
-    refreshKey,
+    refreshKey: reloadKey,
     liveVersion: list.live ? list.live.version : null,
     firstAggregate,
     setGroupTotals,

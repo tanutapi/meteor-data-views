@@ -68,6 +68,16 @@ describe('facets', () => {
     ]);
   });
 
+  it('calls a function domain each time the domain is built', () => {
+    let n = 0;
+    const relSpec: SearchSpec = {
+      filters: [{ name: 'recent', label: 'Recent', domain: () => [{ field: 'credit', op: '>=', value: ++n }] }],
+    };
+    const f = toggleFilter([], relSpec, 'recent');
+    expect(facetsToDomain(relSpec, f)).toEqual([{ field: 'credit', op: '>=', value: 1 }]);
+    expect(facetsToDomain(relSpec, f)).toEqual([{ field: 'credit', op: '>=', value: 2 }]);
+  });
+
   it('ORs filters of the same group and toggles them off', () => {
     let f = toggleFilter([], spec, 'companies');
     f = toggleFilter(f, spec, 'people');
