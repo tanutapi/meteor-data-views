@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Meteor } from 'meteor/meteor';
+import { Tracker } from 'meteor/tracker';
 import {
   MAX_RELATION_IDS,
   relationLabelsMethodName,
@@ -9,22 +10,36 @@ import {
 
 /*
  * Labels of many2one values. Ids are collected for a tick and fetched in one
- * call per relation, then cached for the page's lifetime, so a list of 80 rows
- * makes one request.
+ * call per relation, so a list of 80 rows makes one request. Labels older than
+ * LABEL_TTL_MS are still shown but fetched again (a renamed record updates), a
+ * failed fetch is retried after RETRY_MS, and the cache is emptied when the
+ * logged-in user changes (another user may see other records).
  */
 
-type Entry = { label: string } | { missing: true };
+const LABEL_TTL_MS = 60_000;
+const RETRY_MS = 10_000;
+
+type Entry = { label: string; at: number } | { missing: true; at: number } | { failed: true; at: number };
 
 const cache = new Map<string, Map<string, Entry>>();
 const pending = new Map<string, Set<string>>();
+const inflight = new Map<string, Set<string>>();
 const listeners = new Set<() => void>();
 let version = 0;
 let scheduled = false;
+let userWatch: { stop: () => void } | null = null;
+let lastUserId: string | null | undefined;
 
 const notify = () => {
   version++;
   listeners.forEach((l) => l());
 };
+
+function setOf(map: Map<string, Set<string>>, relation: string) {
+  let s = map.get(relation);
+  if (!s) map.set(relation, (s = new Set()));
+  return s;
+}
 
 function relationCache(relation: string) {
   let m = cache.get(relation);
@@ -32,47 +47,86 @@ function relationCache(relation: string) {
   return m;
 }
 
+/** Empties the label cache, for one relation or all; shown labels are fetched again. */
+export function clearRelationLabels(relation?: string) {
+  if (relation) cache.delete(relation);
+  else cache.clear();
+  notify();
+}
+
+// Starts once, on the first label request: clears the cache when the user changes.
+function watchUser() {
+  if (userWatch || typeof Meteor.userId !== 'function') return;
+  // nonreactive: never tie this watcher to a computation that happens to be running.
+  userWatch = Tracker.nonreactive(() => Tracker.autorun(() => {
+    const uid = Meteor.userId();
+    if (lastUserId !== undefined && uid !== lastUserId) {
+      cache.clear();
+      inflight.clear();
+      Tracker.afterFlush(notify);
+    }
+    lastUserId = uid;
+  }));
+}
+
 function flush() {
   scheduled = false;
   for (const [relation, idSet] of pending) {
     pending.delete(relation);
     const ids = Array.from(idSet);
+    const flying = setOf(inflight, relation);
+    ids.forEach((id) => flying.add(id));
     for (let i = 0; i < ids.length; i += MAX_RELATION_IDS) {
       const chunk = ids.slice(i, i + MAX_RELATION_IDS);
+      const done = () => chunk.forEach((id) => inflight.get(relation)?.delete(id));
       Meteor.callAsync(relationLabelsMethodName(relation), chunk)
         .then((options: RelationOption[]) => {
+          done();
           const m = relationCache(relation);
+          const at = Date.now();
           const found = new Set<string>();
           for (const o of options) {
-            m.set(o.id, { label: o.label });
+            m.set(o.id, { label: o.label, at });
             found.add(o.id);
           }
-          for (const id of chunk) if (!found.has(id)) m.set(id, { missing: true });
+          for (const id of chunk) if (!found.has(id)) m.set(id, { missing: true, at });
           notify();
         })
         .catch(() => {
+          done();
+          // Keep a label we already had; otherwise retry later instead of showing "(unknown)" for good.
           const m = relationCache(relation);
-          for (const id of chunk) if (!m.has(id)) m.set(id, { missing: true });
+          const at = Date.now();
+          for (const id of chunk) {
+            const old = m.get(id);
+            if (old && 'label' in old) m.set(id, { ...old, at: at - LABEL_TTL_MS + RETRY_MS });
+            else m.set(id, { failed: true, at });
+          }
           notify();
+          // Render again once the retry is due, so the label is asked for again.
+          setTimeout(notify, RETRY_MS + 50);
         });
     }
   }
 }
 
 function request(relation: string, id: string) {
-  if (relationCache(relation).has(id)) return;
-  let set = pending.get(relation);
-  if (!set) pending.set(relation, (set = new Set()));
-  set.add(id);
+  watchUser();
+  if (inflight.get(relation)?.has(id)) return;
+  setOf(pending, relation).add(id);
   if (!scheduled) {
     scheduled = true;
     setTimeout(flush, 0);
   }
 }
 
+function isStale(entry: Entry, now: number) {
+  return 'failed' in entry ? now - entry.at > RETRY_MS : now - entry.at > LABEL_TTL_MS;
+}
+
 /** Remembers a label the picker already knows, so it shows without a round trip. */
 export function rememberRelationLabel(relation: string, option: RelationOption) {
-  relationCache(relation).set(option.id, { label: option.label });
+  relationCache(relation).set(option.id, { label: option.label, at: Date.now() });
   notify();
 }
 
@@ -81,15 +135,16 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l);
 };
 
-/** Label of one many2one value: undefined while loading, null if the record can't be read. */
+/**
+ * Label of one many2one value: undefined while loading (or after a failed fetch,
+ * until the retry), null if the record doesn't exist or can't be read.
+ */
 export function useRelationLabel(relation: string | undefined, id: unknown): string | null | undefined {
   useSyncExternalStore(subscribe, () => version, () => version);
   if (!relation || typeof id !== 'string' || id === '') return null;
   const entry = relationCache(relation).get(id);
-  if (!entry) {
-    request(relation, id);
-    return undefined;
-  }
+  if (!entry || isStale(entry, Date.now())) request(relation, id);
+  if (!entry || 'failed' in entry) return undefined;
   return 'label' in entry ? entry.label : null;
 }
 
@@ -115,7 +170,8 @@ function useRelationSearch(relation: string | undefined, text: string, open: boo
         .then((res: RelationOption[]) => {
           if (cancelled) return;
           setOptions(res);
-          for (const o of res) relationCache(relation).set(o.id, { label: o.label });
+          const at = Date.now();
+          for (const o of res) relationCache(relation).set(o.id, { label: o.label, at });
         })
         .catch(() => !cancelled && setOptions([]))
         .finally(() => !cancelled && setLoading(false));
@@ -187,6 +243,11 @@ export function Many2oneInput({
           value={shown}
           placeholder={placeholder}
           onFocus={() => setOpen(true)}
+          onBlur={() => {
+            // Leaving without picking (Tab, click elsewhere) puts the current label back.
+            setOpen(false);
+            setText(null);
+          }}
           onChange={(e) => {
             setText(e.target.value);
             setOpen(true);
@@ -196,7 +257,7 @@ export function Many2oneInput({
             if (e.key === 'ArrowDown') {
               e.preventDefault();
               setOpen(true);
-              setActive((a) => Math.min(a + 1, options.length - 1));
+              setActive((a) => Math.max(0, Math.min(a + 1, options.length - 1)));
             } else if (e.key === 'ArrowUp') {
               e.preventDefault();
               setActive((a) => Math.max(a - 1, 0));
@@ -225,7 +286,7 @@ export function Many2oneInput({
         )}
       </span>
       {open && (
-        <ul className="mdv-m2o-menu" role="listbox" id={listId}>
+        <ul className="mdv-m2o-menu" role="listbox" onMouseDown={(e) => e.preventDefault()} id={listId}>
           {options.map((o, i) => (
             <li
               key={o.id}
@@ -315,7 +376,7 @@ export function TagsInput({
         }}
       />
       {open && suggestions.length > 0 && (
-        <ul className="mdv-m2o-menu" role="listbox">
+        <ul className="mdv-m2o-menu" role="listbox" onMouseDown={(e) => e.preventDefault()}>
           {suggestions.map((l) => (
             <li
               key={l}

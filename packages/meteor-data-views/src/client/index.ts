@@ -60,4 +60,5 @@ export {
   type DiscardChangesDialogProps,
 } from './FormView';
 export { FieldWidget, parseNumberInput, toDateInput, toDateTimeInput, type FieldWidgetName, type FieldWidgetProps } from './FieldWidgets';
+export { clearRelationLabels, useRelationLabel, RelationLabel } from './relation';
 export { setTheme, getTheme, restoreTheme, THEME_STORAGE_KEY, type MdvTheme, type SetThemeOptions } from './theme';

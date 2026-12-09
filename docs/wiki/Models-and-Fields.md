@@ -45,6 +45,10 @@ defineRelation({
 
 The relation adds methods `mdv.rel.<name>.search` and `mdv.rel.<name>.labels`, which only read `_id` and the label field. The list and form show the label (fetched in one batch per page). The form shows a searchable dropdown. On save the server refuses an id outside the relation's `scope`. Lists can filter on the id (`=`, `!=`, `in`, set) and group by it.
 
+Labels are cached in the browser and fetched again after a minute, so a renamed record updates without a reload; call `clearRelationLabels(name?)` from the client to refresh them at once. The cache empties when the logged-in user changes. Without `scope`, `defineRelation` logs a warning in development, because every logged-in user can then look up every label.
+
+Limits for now: grouping and sorting on a many2one field order by the stored id, not by the label, and the search bar can't search a many2one by its label yet.
+
 ### tags
 
 A list of strings edited as chips (Enter or comma adds, × removes). The server trims values, drops empties and duplicates, and checks `maxLength` per tag (default 100) and `maxItems` (default 200). With `relation`, the input suggests the relation's labels as you type. Search with `ilike` matches any tag. `set` means at least one non-empty tag.
