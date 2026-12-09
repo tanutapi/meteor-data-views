@@ -4,6 +4,7 @@ All notable changes to `@tanutapi/meteor-data-views`. Entries marked **Requires 
 
 ## Unreleased
 
+- New: `noSelection` browser actions (`extraActions`) show in a ⚙ menu while no row is selected, for actions that don't act on records (e.g. batch register, import).
 - New: `download.base64` in an action result downloads binary files such as .xlsx (content sent base64-encoded).
 - New: `{count:user:users}` in an action's `confirm` text picks the singular or plural word.
 - New: `searchOnly` fields with a server `search` handler on `defineListSource`, to filter on data from other collections (e.g. users with a qualification or a role). Never published.

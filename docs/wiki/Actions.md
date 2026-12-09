@@ -131,6 +131,6 @@ const list = useListSource(PartnerModel, Partners, { domain: search.domain, sort
 />
 ```
 
-Screens can add browser-only actions with `extraActions={[{ name, label, run(target, count, params) }]}`. In grouped lists, rows ticked inside open groups work the same way ("Select all" is off).
+Screens can add browser-only actions with `extraActions={[{ name, label, run(target, count, params) }]}`. With `noSelection: true` a browser action doesn't act on records (e.g. "Batch register" or "Import"): it shows in a ⚙ menu while nothing is selected, like Odoo's cog next to the list title, and its `run` gets `{ ids: [] }`. It can still have `params` and `confirm`. In grouped lists, rows ticked inside open groups work the same way ("Select all" is off).
 
 On phones, button actions move into the ⚙ menu and the menu opens as a bottom sheet. See [[Theming and Phones]].
