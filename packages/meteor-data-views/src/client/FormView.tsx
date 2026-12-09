@@ -30,7 +30,7 @@ const FormContext = createContext<FormCtx | null>(null);
 
 function useForm(): FormCtx {
   const ctx = useContext(FormContext);
-  if (!ctx) throw new Error('ui-next: form components must be inside <FormView>');
+  if (!ctx) throw new Error('meteor-data-views: form components must be inside <FormView>');
   return ctx;
 }
 
@@ -240,31 +240,31 @@ export function FormView<T extends { _id: string }>(props: FormViewProps<T>) {
 
   return (
     <FormContext.Provider value={ctx}>
-      <div className={`uin-form-view${className ? ` ${className}` : ''}`}>
-        <div className="uin-control-panel uin-form-control-panel">
-          <div className="uin-control-panel-main">
-            <div className="uin-control-panel-left uin-form-breadcrumbs">
+      <div className={`mdv-form-view${className ? ` ${className}` : ''}`}>
+        <div className="mdv-control-panel mdv-form-control-panel">
+          <div className="mdv-control-panel-main">
+            <div className="mdv-control-panel-left mdv-form-breadcrumbs">
               {onNew && !readonly && (
-                <button type="button" className="uin-btn uin-btn-primary-outline" onClick={() => leave(onNew)}>
+                <button type="button" className="mdv-btn mdv-btn-primary-outline" onClick={() => leave(onNew)}>
                   New
                 </button>
               )}
-              <nav className="uin-breadcrumb" aria-label="Breadcrumb">
+              <nav className="mdv-breadcrumb" aria-label="Breadcrumb">
                 {onBack && (
                   <>
-                    <button type="button" className="uin-breadcrumb-link" onClick={() => leave(onBack)}>
+                    <button type="button" className="mdv-breadcrumb-link" onClick={() => leave(onBack)}>
                       {backLabel}
                     </button>
-                    <span className="uin-breadcrumb-sep">/</span>
+                    <span className="mdv-breadcrumb-sep">/</span>
                   </>
                 )}
-                <span className="uin-breadcrumb-current">{title}</span>
+                <span className="mdv-breadcrumb-current">{title}</span>
               </nav>
               {actions && menu.length > 0 && !form.isNew && (
-                <div className="uin-actions" ref={menuRef}>
+                <div className="mdv-actions" ref={menuRef}>
                   <button
                     type="button"
-                    className={`uin-form-cog${menuOpen ? ' is-open' : ''}`}
+                    className={`mdv-form-cog${menuOpen ? ' is-open' : ''}`}
                     aria-label="Actions"
                     aria-haspopup="menu"
                     aria-expanded={menuOpen}
@@ -275,19 +275,19 @@ export function FormView<T extends { _id: string }>(props: FormViewProps<T>) {
                     {ACTION_ICONS.settings}
                   </button>
                   {menuOpen && (
-                    <div className="uin-dropdown uin-actions-menu" role="menu">
+                    <div className="mdv-dropdown mdv-actions-menu" role="menu">
                       {menu.map((group, gi) => (
                         <React.Fragment key={gi}>
-                          {gi > 0 && <div role="separator" className="uin-dropdown-divider" />}
+                          {gi > 0 && <div role="separator" className="mdv-dropdown-divider" />}
                           {group.map((a) => (
                             <button
                               key={a.name}
                               type="button"
                               role="menuitem"
-                              className={`uin-dropdown-item${a.danger ? ' is-danger' : ''}`}
+                              className={`mdv-dropdown-item${a.danger ? ' is-danger' : ''}`}
                               onClick={() => startAction(a)}
                             >
-                              <span className="uin-dropdown-item-icon">{a.icon && ACTION_ICONS[a.icon]}</span>
+                              <span className="mdv-dropdown-item-icon">{a.icon && ACTION_ICONS[a.icon]}</span>
                               {a.label}
                             </button>
                           ))}
@@ -298,10 +298,10 @@ export function FormView<T extends { _id: string }>(props: FormViewProps<T>) {
                 </div>
               )}
               {showIndicator && (
-                <span className="uin-form-indicator">
+                <span className="mdv-form-indicator">
                   <button
                     type="button"
-                    className="uin-form-indicator-btn"
+                    className="mdv-form-indicator-btn"
                     title="Save manually (Alt+S)"
                     aria-label="Save manually"
                     disabled={form.saving}
@@ -311,7 +311,7 @@ export function FormView<T extends { _id: string }>(props: FormViewProps<T>) {
                   </button>
                   <button
                     type="button"
-                    className="uin-form-indicator-btn"
+                    className="mdv-form-indicator-btn"
                     title="Discard all changes (Alt+J)"
                     aria-label="Discard all changes"
                     disabled={form.saving}
@@ -322,18 +322,18 @@ export function FormView<T extends { _id: string }>(props: FormViewProps<T>) {
                 </span>
               )}
             </div>
-            <div className="uin-control-panel-right">
+            <div className="mdv-control-panel-right">
               {extra}
               {showPager && (
-                <div className="uin-pager uin-record-pager">
-                  <span className="uin-pager-value">
+                <div className="mdv-pager mdv-record-pager">
+                  <span className="mdv-pager-value">
                     {index + 1} / {pager!.ids.length}
                   </span>
-                  <span className="uin-btn-group">
-                    <button type="button" className="uin-btn" aria-label="Previous (Alt+P)" title="Previous (Alt+P)" onClick={() => step(-1)}>
+                  <span className="mdv-btn-group">
+                    <button type="button" className="mdv-btn" aria-label="Previous (Alt+P)" title="Previous (Alt+P)" onClick={() => step(-1)}>
                       ‹
                     </button>
-                    <button type="button" className="uin-btn" aria-label="Next (Alt+N)" title="Next (Alt+N)" onClick={() => step(1)}>
+                    <button type="button" className="mdv-btn" aria-label="Next (Alt+N)" title="Next (Alt+N)" onClick={() => step(1)}>
                       ›
                     </button>
                   </span>
@@ -343,14 +343,14 @@ export function FormView<T extends { _id: string }>(props: FormViewProps<T>) {
           </div>
         </div>
 
-        <div className="uin-form-scroll">
+        <div className="mdv-form-scroll">
           {form.notFound ? (
-            <div className="uin-form-sheet uin-form-empty">This record does not exist or you can't read it.</div>
+            <div className="mdv-form-sheet mdv-form-empty">This record does not exist or you can't read it.</div>
           ) : form.loading ? (
-            <div className="uin-form-sheet uin-form-empty">Loading…</div>
+            <div className="mdv-form-sheet mdv-form-empty">Loading…</div>
           ) : (
             <form
-              className="uin-form"
+              className="mdv-form"
               autoComplete="off"
               onSubmit={(e) => {
                 e.preventDefault();
@@ -383,7 +383,7 @@ export function FormView<T extends { _id: string }>(props: FormViewProps<T>) {
           />
         )}
         {toast && (
-          <div className={`uin-toast${toast.error ? ' is-error' : ''}`} role="status">
+          <div className={`mdv-toast${toast.error ? ' is-error' : ''}`} role="status">
             {toast.text}
           </div>
         )}
@@ -394,7 +394,7 @@ export function FormView<T extends { _id: string }>(props: FormViewProps<T>) {
 
 const FORM_ICONS = {
   save: (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" className="uin-icon">
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" className="mdv-icon">
       <path
         fill="currentColor"
         d="M8 2a5 5 0 0 1 4.9 4A3.5 3.5 0 0 1 12.5 13H4a4 4 0 0 1-.7-7.9A5 5 0 0 1 8 2Zm0 3.2L5.3 7.9l1.1 1.1 .9-.9V11h1.5V8.1l.9.9 1.1-1.1L8 5.2Z"
@@ -440,7 +440,7 @@ export function useLeaveGuard(active: boolean) {
 
 /** The bar above the sheet: buttons on the left, <StatusBar> on the right. */
 export function Header({ children }: { children: React.ReactNode }) {
-  return <div className="uin-form-header">{children}</div>;
+  return <div className="mdv-form-header">{children}</div>;
 }
 
 export interface HeaderButtonProps {
@@ -461,12 +461,12 @@ export function HeaderButton({ action, label, onClick, primary, invisible }: Hea
   const { model, form, runAction, busy } = useForm();
   if (evalCond(invisible, form.values)) return null;
   const def = action ? model.actions?.find((a) => a.name === action) : undefined;
-  if (action && !def) throw new Error(`ui-next: unknown action "${action}" in model ${model.name}`);
+  if (action && !def) throw new Error(`meteor-data-views: unknown action "${action}" in model ${model.name}`);
   const blocked = form.dirty || form.isNew;
   return (
     <button
       type="button"
-      className={`uin-btn${primary ? ' uin-btn-primary' : ''}`}
+      className={`mdv-btn${primary ? ' mdv-btn-primary' : ''}`}
       disabled={busy || blocked}
       title={blocked ? 'Save or discard your changes first' : undefined}
       onClick={() => (onClick ? onClick(form.values) : action && runAction(action))}
@@ -489,14 +489,14 @@ export interface StatusBarProps {
 export function StatusBar({ field: name, visible, clickable }: StatusBarProps) {
   const { model, form, readonly, small } = useForm();
   const field = getField(model, name);
-  if (!field || field.type !== 'selection') throw new Error(`ui-next: StatusBar needs a selection field, got "${name}"`);
+  if (!field || field.type !== 'selection') throw new Error(`meteor-data-views: StatusBar needs a selection field, got "${name}"`);
   const current = form.values[name] as string | undefined;
   const options = field.selection!.filter(([v]) => !visible || visible.includes(v) || v === current);
   const canClick = !!clickable && !!field.editable && !readonly;
 
   if (small) {
     return (
-      <div className="uin-statusbar uin-statusbar-small">
+      <div className="mdv-statusbar mdv-statusbar-small">
         <select
           aria-label={fieldLabel(field)}
           value={current ?? ''}
@@ -514,14 +514,14 @@ export function StatusBar({ field: name, visible, clickable }: StatusBarProps) {
     );
   }
   return (
-    <div className="uin-statusbar" role="radiogroup" aria-label={fieldLabel(field)}>
+    <div className="mdv-statusbar" role="radiogroup" aria-label={fieldLabel(field)}>
       {options.map(([v, l]) => (
         <button
           key={v}
           type="button"
           role="radio"
           aria-checked={v === current}
-          className={`uin-statusbar-item${v === current ? ' is-current' : ''}`}
+          className={`mdv-statusbar-item${v === current ? ' is-current' : ''}`}
           disabled={!canClick}
           onClick={() => form.setValue(name, v)}
         >
@@ -534,7 +534,7 @@ export function StatusBar({ field: name, visible, clickable }: StatusBarProps) {
 
 /** The white sheet holding the record. */
 export function Sheet({ children }: { children: React.ReactNode }) {
-  return <div className="uin-form-sheet">{children}</div>;
+  return <div className="mdv-form-sheet">{children}</div>;
 }
 
 export interface TitleProps {
@@ -548,9 +548,9 @@ export interface TitleProps {
 /** Odoo's `oe_title`: the record name as a large input at the top of the sheet. */
 export function Title({ field, placeholder, label }: TitleProps) {
   return (
-    <div className="uin-form-title">
-      {label && <div className="uin-form-title-label">{label}</div>}
-      <Field name={field} nolabel placeholder={placeholder} className="uin-form-title-field" />
+    <div className="mdv-form-title">
+      {label && <div className="mdv-form-title-label">{label}</div>}
+      <Field name={field} nolabel placeholder={placeholder} className="mdv-form-title-field" />
     </div>
   );
 }
@@ -571,8 +571,8 @@ export function Group({ title, invisible, children }: GroupProps) {
   if (evalCond(invisible, form.values)) return null;
   const outer = React.Children.toArray(children).some((c) => React.isValidElement(c) && c.type === Group);
   return (
-    <div className={outer ? 'uin-form-group-outer' : 'uin-form-group'}>
-      {title && <div className="uin-form-separator">{title}</div>}
+    <div className={outer ? 'mdv-form-group-outer' : 'mdv-form-group'}>
+      {title && <div className="mdv-form-separator">{title}</div>}
       {outer ? children : <InGroupContext.Provider value>{children}</InGroupContext.Provider>}
     </div>
   );
@@ -598,7 +598,7 @@ export function Field({ name, label, nolabel, widget, placeholder, readonly, req
   const { model, form, readonly: formReadonly } = useForm();
   const inGroup = useContext(InGroupContext);
   const field = getField(model, name);
-  if (!field) throw new Error(`ui-next: unknown field "${name}" in model ${model.name}`);
+  if (!field) throw new Error(`meteor-data-views: unknown field "${name}" in model ${model.name}`);
   const isRequired = !!field.required || evalCond(required, form.values);
   const hidden = evalCond(invisible, form.values);
   useEffect(() => {
@@ -607,7 +607,7 @@ export function Field({ name, label, nolabel, widget, placeholder, readonly, req
   if (hidden) return null;
 
   const isReadonly = formReadonly || !field.editable || evalCond(readonly, form.values);
-  const id = `uin-field-${name}`;
+  const id = `mdv-field-${name}`;
   const widgetEl = (
     <FieldWidget
       id={id}
@@ -622,15 +622,15 @@ export function Field({ name, label, nolabel, widget, placeholder, readonly, req
       onInputError={(bad) => form.setInputError(name, bad)}
     />
   );
-  const cls = `uin-form-field uin-form-field-${field.type}${className ? ` ${className}` : ''}`;
+  const cls = `mdv-form-field mdv-form-field-${field.type}${className ? ` ${className}` : ''}`;
   if (!inGroup) return <div className={cls}>{widgetEl}</div>;
-  if (nolabel) return <div className={`uin-form-row is-full ${cls}`}>{widgetEl}</div>;
+  if (nolabel) return <div className={`mdv-form-row is-full ${cls}`}>{widgetEl}</div>;
   return (
-    <div className={`uin-form-row ${cls}`}>
-      <label className={`uin-form-label${isRequired && !isReadonly ? ' is-required' : ''}`} htmlFor={id}>
+    <div className={`mdv-form-row ${cls}`}>
+      <label className={`mdv-form-label${isRequired && !isReadonly ? ' is-required' : ''}`} htmlFor={id}>
         {label ?? fieldLabel(field)}
       </label>
-      <div className="uin-form-value">{widgetEl}</div>
+      <div className="mdv-form-value">{widgetEl}</div>
     </div>
   );
 }
@@ -657,22 +657,22 @@ export function Notebook({ children }: { children: React.ReactNode }) {
   const current = Math.min(active, pages.length - 1);
   if (pages.length === 0) return null;
   return (
-    <div className="uin-notebook">
-      <div className="uin-notebook-tabs" role="tablist">
+    <div className="mdv-notebook">
+      <div className="mdv-notebook-tabs" role="tablist">
         {pages.map((p, i) => (
           <button
             key={i}
             type="button"
             role="tab"
             aria-selected={i === current}
-            className={`uin-notebook-tab${i === current ? ' is-active' : ''}`}
+            className={`mdv-notebook-tab${i === current ? ' is-active' : ''}`}
             onClick={() => setActive(i)}
           >
             {p.props.title}
           </button>
         ))}
       </div>
-      <div className="uin-notebook-page" role="tabpanel">
+      <div className="mdv-notebook-page" role="tabpanel">
         {pages[current]}
       </div>
     </div>

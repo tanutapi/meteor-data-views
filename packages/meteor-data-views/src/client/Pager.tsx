@@ -47,12 +47,12 @@ export function Pager({ offset, limit, total, onChange, editable = true, classNa
   };
 
   return (
-    <div className={`uin-pager${className ? ` ${className}` : ''}`}>
-      <span className="uin-pager-value">
+    <div className={`mdv-pager${className ? ` ${className}` : ''}`}>
+      <span className="mdv-pager-value">
         {editing ? (
           <input
             autoFocus
-            className="uin-pager-input"
+            className="mdv-pager-input"
             value={draft}
             size={Math.max(draft.length, 3)}
             onChange={(e) => setDraft(e.target.value)}
@@ -67,19 +67,19 @@ export function Pager({ offset, limit, total, onChange, editable = true, classNa
           />
         ) : (
           <span
-            className={editable ? 'uin-pager-range is-editable' : 'uin-pager-range'}
+            className={editable ? 'mdv-pager-range is-editable' : 'mdv-pager-range'}
             onClick={() => editable && setEditing(true)}
           >
             {label}
           </span>
         )}
-        <span className="uin-pager-total"> / {fmt.format(total)}</span>
+        <span className="mdv-pager-total"> / {fmt.format(total)}</span>
       </span>
-      <span className="uin-btn-group">
-        <button type="button" className="uin-btn" aria-label="Previous" onClick={prev} disabled={total <= limit}>
+      <span className="mdv-btn-group">
+        <button type="button" className="mdv-btn" aria-label="Previous" onClick={prev} disabled={total <= limit}>
           ‹
         </button>
-        <button type="button" className="uin-btn" aria-label="Next" onClick={next} disabled={total <= limit}>
+        <button type="button" className="mdv-btn" aria-label="Next" onClick={next} disabled={total <= limit}>
           ›
         </button>
       </span>

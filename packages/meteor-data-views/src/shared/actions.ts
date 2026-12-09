@@ -42,8 +42,8 @@ export const ACTION_NAME = /^[A-Za-z][\w-]{0,63}$/;
 export function validateActionDefs(modelName: string, actions: ReadonlyArray<ActionDef> = []): void {
   const seen = new Set<string>();
   for (const a of actions) {
-    if (!ACTION_NAME.test(a.name)) throw new Error(`ui-next: invalid action name "${a.name}" in model ${modelName}`);
-    if (seen.has(a.name)) throw new Error(`ui-next: duplicate action "${a.name}" in model ${modelName}`);
+    if (!ACTION_NAME.test(a.name)) throw new Error(`meteor-data-views: invalid action name "${a.name}" in model ${modelName}`);
+    if (seen.has(a.name)) throw new Error(`meteor-data-views: duplicate action "${a.name}" in model ${modelName}`);
     seen.add(a.name);
   }
 }
@@ -56,10 +56,10 @@ export function checkActionHandlers(
 ): void {
   const names = new Set(declared.map((a) => a.name));
   for (const name of names) {
-    if (!handlers[name]) throw new Error(`ui-next: action "${name}" of model ${modelName} has no server handler`);
+    if (!handlers[name]) throw new Error(`meteor-data-views: action "${name}" of model ${modelName} has no server handler`);
   }
   for (const name of Object.keys(handlers)) {
-    if (!names.has(name)) throw new Error(`ui-next: handler "${name}" is not declared in model ${modelName}.actions`);
+    if (!names.has(name)) throw new Error(`meteor-data-views: handler "${name}" is not declared in model ${modelName}.actions`);
   }
 }
 

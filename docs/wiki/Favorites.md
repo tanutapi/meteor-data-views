@@ -9,7 +9,7 @@ Each user saves the current search bar under a name, and can mark one as the def
 ```ts
 import { defineSearchFavorites } from '@tanutapi/meteor-data-views/server';
 
-defineSearchFavorites(); // collection `ui_next_favorites`, owner = logged-in user
+defineSearchFavorites(); // collection `mdv_favorites`, owner = logged-in user
 ```
 
 Options:

@@ -278,20 +278,20 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
   return (
     <ListCtx.Provider value={ctx}>
       <div
-        className={`uin-list${list.loading && !grouped ? ' is-loading' : ''}${className ? ` ${className}` : ''}`}
+        className={`mdv-list${list.loading && !grouped ? ' is-loading' : ''}${className ? ` ${className}` : ''}`}
         style={maxHeight !== undefined ? { maxHeight } : undefined}
       >
         {list.live?.changed && (
-          <div className="uin-list-live">
-            <button type="button" className="uin-list-live-pill" role="status" onClick={list.refresh}>
+          <div className="mdv-list-live">
+            <button type="button" className="mdv-list-live-pill" role="status" onClick={list.refresh}>
               <span>This list has changed.</span> <strong>Reload</strong>
             </button>
           </div>
         )}
-        <table className="uin-list-table">
+        <table className="mdv-list-table">
           <thead>
             <tr ref={headRowRef}>
-              <th {...stickyProps(stickyLeft, -1, 'uin-list-select')}>
+              <th {...stickyProps(stickyLeft, -1, 'mdv-list-select')}>
                 {!grouped && (
                   <input
                     type="checkbox"
@@ -319,13 +319,13 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
                     aria-sort={isSorted ? (sort[0].dir === 'asc' ? 'ascending' : 'descending') : undefined}
                     onClick={() => onHeaderClick(col)}
                   >
-                    <span className="uin-list-th-label">{col.label}</span>
-                    {isSorted && <span className="uin-list-sort-caret">{sort[0].dir === 'asc' ? '▲' : '▼'}</span>}
+                    <span className="mdv-list-th-label">{col.label}</span>
+                    {isSorted && <span className="mdv-list-sort-caret">{sort[0].dir === 'asc' ? '▲' : '▼'}</span>}
                   </th>
                 );
               })}
               {hasOptional && (
-                <th className="uin-list-optional">
+                <th className="mdv-list-optional">
                   <OptionalColumnsToggle items={optionalItems} onToggle={setVisibility} />
                 </th>
               )}
@@ -338,7 +338,7 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
               list.rows.map((row) => <Row key={row._id} row={row} level={0} isNew={!!list.live?.newIds.has(row._id)} />)
             ) : (
               !list.loading && (
-                <tr className="uin-list-empty">
+                <tr className="mdv-list-empty">
                   <td colSpan={colCount}>{list.error ? list.error.message : 'No records found'}</td>
                 </tr>
               )
@@ -346,8 +346,8 @@ export function ListView<T extends { _id: string }>(props: ListViewProps<T>) {
           </tbody>
           {firstAggregate !== -1 && (
             <tfoot>
-              <tr className="uin-list-footer">
-                <td {...stickyProps(stickyLeft, -1, 'uin-list-select')} />
+              <tr className="mdv-list-footer">
+                <td {...stickyProps(stickyLeft, -1, 'mdv-list-select')} />
                 {columns.map((col, ci) => {
                   const pin = stickyProps(stickyLeft, ci, col.numeric ? 'is-numeric' : '');
                   return (
@@ -371,11 +371,11 @@ function Row({ row, level, isNew = false }: { row: any; level: number; isNew?: b
   const isSelected = allSelected || selected.has(row._id);
   return (
     <tr
-      className={`uin-list-row${isSelected ? ' is-selected' : ''}${onRowClick ? ' is-clickable' : ''}${isNew ? ' is-new' : ''}`}
+      className={`mdv-list-row${isSelected ? ' is-selected' : ''}${onRowClick ? ' is-clickable' : ''}${isNew ? ' is-new' : ''}`}
       onClick={() => onRowClick?.(row)}
     >
       <td
-        {...stickyProps(stickyLeft, -1, 'uin-list-select')}
+        {...stickyProps(stickyLeft, -1, 'mdv-list-select')}
         style={{ ...stickyProps(stickyLeft, -1).style, ...(level ? { paddingLeft: 8 + level * 16 } : {}) }}
       >
         <input
@@ -399,7 +399,7 @@ function Row({ row, level, isNew = false }: { row: any; level: number; isNew?: b
           </td>
         );
       })}
-      {hasOptional && <td className="uin-list-optional-cell" />}
+      {hasOptional && <td className="mdv-list-optional-cell" />}
     </tr>
   );
 }
@@ -416,14 +416,14 @@ function GroupLevel({ domain, level }: { domain: Domain; level: number }) {
 
   if (groups.error) {
     return (
-      <tr className="uin-list-empty">
+      <tr className="mdv-list-empty">
         <td colSpan={colCount}>{groups.error.message}</td>
       </tr>
     );
   }
   if (!groups.loading && groups.groups.length === 0 && level === 0) {
     return (
-      <tr className="uin-list-empty">
+      <tr className="mdv-list-empty">
         <td colSpan={colCount}>No records found</td>
       </tr>
     );
@@ -440,7 +440,7 @@ function GroupLevel({ domain, level }: { domain: Domain; level: number }) {
         />
       ))}
       {groups.totalGroups > groups.groups.length && (
-        <tr className="uin-list-more">
+        <tr className="mdv-list-more">
           <td colSpan={colCount} style={{ paddingLeft: 8 + level * 16 }}>
             Showing {groups.groups.length} of {groups.totalGroups} groups. Narrow the search to see the rest.
           </td>
@@ -461,19 +461,19 @@ function GroupRow({ group, label, domain, level }: { group: ListGroup; label: st
   );
   return (
     <>
-      <tr className={`uin-list-group${open ? ' is-open' : ''}`} onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+      <tr className={`mdv-list-group${open ? ' is-open' : ''}`} onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         <th colSpan={labelSpan}>
-          <span className="uin-list-group-label" style={{ paddingLeft: level * 16 }}>
-            <span className="uin-list-group-caret">{open ? '▾' : '▸'}</span>
-            {label} <span className="uin-list-group-count">({group.count.toLocaleString()})</span>
+          <span className="mdv-list-group-label" style={{ paddingLeft: level * 16 }}>
+            <span className="mdv-list-group-caret">{open ? '▾' : '▸'}</span>
+            {label} <span className="mdv-list-group-count">({group.count.toLocaleString()})</span>
           </span>
         </th>
         {columns.slice(labelSpan - 1).map((col) => (
-          <td key={col.field.name} className={`uin-list-group-aggregate${col.numeric ? ' is-numeric' : ''}`}>
+          <td key={col.field.name} className={`mdv-list-group-aggregate${col.numeric ? ' is-numeric' : ''}`}>
             {aggregateText(col, group.aggregates)}
           </td>
         ))}
-        {hasOptional && firstAggregate !== -1 && <td className="uin-list-group-aggregate" />}
+        {hasOptional && firstAggregate !== -1 && <td className="mdv-list-group-aggregate" />}
       </tr>
       {open &&
         (level + 1 < groupBy.length ? (
@@ -501,7 +501,7 @@ function GroupRecords({ domain, level }: { domain: Domain; level: number }) {
         <Row key={row._id} row={row} level={level} isNew={!!list.live?.newIds.has(row._id)} />
       ))}
       {list.total > list.limit && (
-        <tr className="uin-list-group-pager">
+        <tr className="mdv-list-group-pager">
           <td colSpan={colCount} style={{ paddingLeft: 8 + level * 16 }}>
             <Pager offset={list.offset} limit={list.limit} total={list.total} onChange={list.setOffset} editable={false} />
           </td>

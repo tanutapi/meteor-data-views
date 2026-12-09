@@ -50,14 +50,14 @@ export interface ListSourceOptions<T extends { _id: string }> {
    */
   actions?: Record<string, ActionHandler<T>>;
   /**
-   * Turns on method `ui-next.<model>.write` for the form view. Only fields marked
+   * Turns on method `mdv.<model>.write` for the form view. Only fields marked
    * `editable` can be written, and only on records inside `scope`.
    */
   write?: WriteOptions<T>;
-  /** Turns on method `ui-next.<model>.create` for the form view's New button. */
+  /** Turns on method `mdv.<model>.create` for the form view's New button. */
   create?: CreateOptions;
   /**
-   * Turns on publication `ui-next.<model>.live` for lists with `live` set: it
+   * Turns on publication `mdv.<model>.live` for lists with `live` set: it
    * watches the records matching the list's search and tells the client when
    * they change, so rows, counts and totals stay current. `true` uses the defaults.
    */
@@ -116,8 +116,8 @@ const defaultScope = (userId: string | null) => (userId ? {} : null);
 
 /**
  * Registers the endpoints a list view needs:
- * - method `ui-next.<model>.search`: returns `{ total, ids }` for one page;
- * - publication `ui-next.<model>.byIds`: publishes those ids, declared fields only.
+ * - method `mdv.<model>.search`: returns `{ total, ids }` for one page;
+ * - publication `mdv.<model>.byIds`: publishes those ids, declared fields only.
  *
  * Both re-apply `scope`, so a client can't read records it couldn't find.
  */
@@ -137,7 +137,7 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
     async [listMethodName(model)](this: Meteor.MethodThisType, params: ListParams = {}): Promise<ListPage> {
       check(params, Match.ObjectIncluding({}));
       const scopeSelector = await scope(this.userId);
-      if (!scopeSelector) throw new Meteor.Error('ui-next.forbidden', 'Access denied');
+      if (!scopeSelector) throw new Meteor.Error('mdv.forbidden', 'Access denied');
 
       let selector: Selector;
       let sort: Record<string, 1 | -1>;
@@ -145,7 +145,7 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
         selector = domainToSelector(model, params.domain);
         sort = sortToMongo(model, params.sort);
       } catch (e) {
-        if (e instanceof QueryError) throw new Meteor.Error('ui-next.bad-query', e.message);
+        if (e instanceof QueryError) throw new Meteor.Error('mdv.bad-query', e.message);
         throw e;
       }
       const { offset, limit } = normalizePaging(params.offset, params.limit, maxLimit);
@@ -188,14 +188,14 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
     async [groupsMethodName(model)](this: Meteor.MethodThisType, params: GroupParams): Promise<GroupPage> {
       check(params, Match.ObjectIncluding({ groupBy: String }));
       const scopeSelector = await scope(this.userId);
-      if (!scopeSelector) throw new Meteor.Error('ui-next.forbidden', 'Access denied');
+      if (!scopeSelector) throw new Meteor.Error('mdv.forbidden', 'Access denied');
       const { limit } = normalizePaging(0, params.limit, maxLimit);
       let pipeline: Record<string, unknown>[];
       try {
         const selector = withScope(scopeSelector, domainToSelector(model, params.domain));
         pipeline = groupPipeline(model, selector, params.groupBy, limit);
       } catch (e) {
-        if (e instanceof QueryError) throw new Meteor.Error('ui-next.bad-query', e.message);
+        if (e instanceof QueryError) throw new Meteor.Error('mdv.bad-query', e.message);
         throw e;
       }
       const [result] = (await collection.rawCollection().aggregate(pipeline).toArray()) as Array<{
@@ -223,13 +223,13 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
       ): Promise<ActionResult> {
         check(params, Match.ObjectIncluding({ name: String }));
         const handler = Object.prototype.hasOwnProperty.call(actions, params.name) ? actions[params.name] : undefined;
-        if (!handler) throw new Meteor.Error('ui-next.unknown-action', 'Unknown action');
-        if (!isActionTarget(params.target)) throw new Meteor.Error('ui-next.bad-query', 'Invalid target');
+        if (!handler) throw new Meteor.Error('mdv.unknown-action', 'Unknown action');
+        if (!isActionTarget(params.target)) throw new Meteor.Error('mdv.bad-query', 'Invalid target');
 
         const scopeSelector = await scope(this.userId);
-        if (!scopeSelector) throw new Meteor.Error('ui-next.forbidden', 'Access denied');
+        if (!scopeSelector) throw new Meteor.Error('mdv.forbidden', 'Access denied');
         if (handler.allowed && !(await handler.allowed(this.userId))) {
-          throw new Meteor.Error('ui-next.forbidden', 'You are not allowed to run this action');
+          throw new Meteor.Error('mdv.forbidden', 'You are not allowed to run this action');
         }
 
         const maxRecords = handler.maxRecords ?? 1000;
@@ -242,7 +242,7 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
             selector = domainToSelector(model, params.target.domain);
           }
         } catch (e) {
-          if (e instanceof QueryError) throw new Meteor.Error('ui-next.bad-query', e.message);
+          if (e instanceof QueryError) throw new Meteor.Error('mdv.bad-query', e.message);
           throw e;
         }
 
@@ -250,7 +250,7 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
           .find(withScope(scopeSelector, selector) as Mongo.Selector<T>, { fields: { _id: 1 }, limit: maxRecords + 1 } as any)
           .fetchAsync();
         if (docs.length > maxRecords) {
-          throw new Meteor.Error('ui-next.too-many', `At most ${maxRecords} records per action`);
+          throw new Meteor.Error('mdv.too-many', `At most ${maxRecords} records per action`);
         }
         const result = await handler.run({ ids: docs.map((d) => d._id), userId: this.userId, collection, model });
         return result ?? {};
@@ -260,7 +260,7 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
 
   const toMeteorError = (e: unknown): never => {
     if (e instanceof RecordError) {
-      throw new Meteor.Error('ui-next.invalid', e.message, JSON.stringify({ fields: e.errors.map((x) => x.field) }));
+      throw new Meteor.Error('mdv.invalid', e.message, JSON.stringify({ fields: e.errors.map((x) => x.field) }));
     }
     throw e;
   };
@@ -270,14 +270,14 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
       async [writeMethodName(model)](this: Meteor.MethodThisType, params: WriteParams): Promise<void> {
         check(params, { id: String, values: Object });
         const scopeSelector = await scope(this.userId);
-        if (!scopeSelector) throw new Meteor.Error('ui-next.forbidden', 'Access denied');
+        if (!scopeSelector) throw new Meteor.Error('mdv.forbidden', 'Access denied');
         const doc = (await collection.findOneAsync(
           withScope(scopeSelector, { _id: params.id }) as Mongo.Selector<T>,
           { fields: projection } as any,
         )) as T | undefined;
-        if (!doc) throw new Meteor.Error('ui-next.not-found', 'This record does not exist or you cannot read it');
+        if (!doc) throw new Meteor.Error('mdv.not-found', 'This record does not exist or you cannot read it');
         if (write.allowed && !(await write.allowed(this.userId, doc))) {
-          throw new Meteor.Error('ui-next.forbidden', 'You are not allowed to change this record');
+          throw new Meteor.Error('mdv.forbidden', 'You are not allowed to change this record');
         }
         let values: RecordValues;
         try {
@@ -299,9 +299,9 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
       async [createMethodName(model)](this: Meteor.MethodThisType, params: CreateParams): Promise<string> {
         check(params, { values: Object });
         const scopeSelector = await scope(this.userId);
-        if (!scopeSelector) throw new Meteor.Error('ui-next.forbidden', 'Access denied');
+        if (!scopeSelector) throw new Meteor.Error('mdv.forbidden', 'Access denied');
         if (create.allowed && !(await create.allowed(this.userId))) {
-          throw new Meteor.Error('ui-next.forbidden', 'You are not allowed to create records');
+          throw new Meteor.Error('mdv.forbidden', 'You are not allowed to create records');
         }
         let values: RecordValues;
         try {
@@ -327,7 +327,7 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
         );
         if (!visible) {
           await collection.removeAsync({ _id: id } as Mongo.Selector<T>);
-          throw new Meteor.Error('ui-next.forbidden', 'The new record would be outside what you can read');
+          throw new Meteor.Error('mdv.forbidden', 'The new record would be outside what you can read');
         }
         return id;
       },
@@ -336,7 +336,7 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
 
   Meteor.publish(listPublicationName(model), async function (ids: unknown) {
     check(ids, [String]);
-    if ((ids as string[]).length > maxLimit) throw new Meteor.Error('ui-next.bad-query', 'Too many ids');
+    if ((ids as string[]).length > maxLimit) throw new Meteor.Error('mdv.bad-query', 'Too many ids');
     const scopeSelector = await scope(this.userId);
     if (!scopeSelector) return this.ready();
     return collection.find(
@@ -352,14 +352,14 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
     Meteor.publish(livePublicationName(model), async function (params: unknown) {
       check(params, Match.ObjectIncluding({ key: String }));
       const { key, domain } = params as { key: string; domain?: unknown };
-      if (!isLiveKey(key)) throw new Meteor.Error('ui-next.bad-query', 'Invalid key');
+      if (!isLiveKey(key)) throw new Meteor.Error('mdv.bad-query', 'Invalid key');
       const scopeSelector = await scope(this.userId);
       if (!scopeSelector) return this.ready();
       let selector: Selector;
       try {
         selector = withScope(scopeSelector, domainToSelector(model, domain as never));
       } catch (e) {
-        if (e instanceof QueryError) throw new Meteor.Error('ui-next.bad-query', e.message);
+        if (e instanceof QueryError) throw new Meteor.Error('mdv.bad-query', e.message);
         throw e;
       }
 

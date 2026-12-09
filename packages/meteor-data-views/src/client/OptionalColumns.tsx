@@ -23,7 +23,7 @@ function read(key: string): ColumnVisibility {
 
 /** Remembers which optional columns are shown, per list (`key`). */
 export function useColumnVisibility(key: string): [ColumnVisibility, (field: string, visible: boolean) => void] {
-  const storageKey = `uin-columns:${key}`;
+  const storageKey = `mdv-columns:${key}`;
   const [state, setState] = useState<ColumnVisibility>(() => read(storageKey));
   useEffect(() => setState(read(storageKey)), [storageKey]);
   const set = useCallback(
@@ -49,7 +49,7 @@ export interface OptionalColumnItem {
 }
 
 const sliders = (
-  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" className="uin-icon">
+  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" className="mdv-icon">
     <path
       fill="currentColor"
       d="M1 3h8.2a2 2 0 0 1 3.6 0H15v1.5h-2.2a2 2 0 0 1-3.6 0H1V3Zm0 4.25h2.2a2 2 0 0 1 3.6 0H15v1.5H6.8a2 2 0 0 1-3.6 0H1v-1.5Zm0 4.25h8.2a2 2 0 0 1 3.6 0H15V13h-2.2a2 2 0 0 1-3.6 0H1v-1.5Z"
@@ -104,7 +104,7 @@ export function OptionalColumnsToggle({
       <button
         ref={buttonRef}
         type="button"
-        className={`uin-list-optional-toggle${open ? ' is-open' : ''}`}
+        className={`mdv-list-optional-toggle${open ? ' is-open' : ''}`}
         aria-label="Show or hide columns"
         aria-expanded={open}
         aria-haspopup="true"
@@ -118,12 +118,12 @@ export function OptionalColumnsToggle({
       {open && pos && (
         <div
           ref={menuRef}
-          className="uin-dropdown uin-list-optional-menu"
+          className="mdv-dropdown mdv-list-optional-menu"
           style={{ position: 'fixed', top: pos.top, right: pos.right }}
           role="menu"
         >
           {items.map((item) => (
-            <label key={item.field} className="uin-list-optional-item" role="menuitemcheckbox" aria-checked={item.visible}>
+            <label key={item.field} className="mdv-list-optional-item" role="menuitemcheckbox" aria-checked={item.visible}>
               <input type="checkbox" checked={item.visible} onChange={() => onToggle(item.field, !item.visible)} />
               {item.label}
             </label>

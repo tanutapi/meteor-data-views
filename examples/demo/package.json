@@ -1,5 +1,5 @@
 {
-  "name": "ui-next-demo",
+  "name": "meteor-data-views-demo",
   "private": true,
   "scripts": {
     "start": "meteor run",

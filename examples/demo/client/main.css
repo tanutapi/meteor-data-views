@@ -1,6 +1,6 @@
 body {
   margin: 0;
-  background: var(--uin-page-bg);
+  background: var(--mdv-page-bg);
 }
 
 
@@ -38,7 +38,7 @@ body {
   flex-direction: column;
 }
 
-.demo-form > .uin-form-view {
+.demo-form > .mdv-form-view {
   flex: 1;
   min-height: 0;
 }

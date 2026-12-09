@@ -47,7 +47,7 @@ defineListSource({
 });
 ```
 
-This registers methods `ui-next.<model>.write` (`{ id, values }`, changed fields only) and `ui-next.<model>.create` (`{ values }`, returns the new id). The server:
+This registers methods `mdv.<model>.write` (`{ id, values }`, changed fields only) and `mdv.<model>.create` (`{ values }`, returns the new id). The server:
 
 - only touches records inside `scope`, then runs `allowed`;
 - rejects any key that isn't an `editable` field of the model, so secret fields (not on the model) and read-only ones (`createdAt`, `ownerId`) can't be set;

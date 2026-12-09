@@ -34,11 +34,11 @@ const MAX_KEYS = 200;
 const DEFAULT_MAX = { char: 1000, text: 100000 } as const;
 
 export function writeMethodName(model: ModelDef) {
-  return `ui-next.${model.name}.write`;
+  return `mdv.${model.name}.write`;
 }
 
 export function createMethodName(model: ModelDef) {
-  return `ui-next.${model.name}.create`;
+  return `mdv.${model.name}.create`;
 }
 
 /** Odoo's notion of "not set": null, undefined, an empty or blank string. */

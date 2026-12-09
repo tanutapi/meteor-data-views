@@ -53,16 +53,16 @@ function linkFor(widget: FieldWidgetName | undefined, value: string): string | n
 /** The input for one field, by type, following Odoo's field widgets. */
 export function FieldWidget(props: FieldWidgetProps) {
   const { id, field, value, readonly, required, invalid, widget, placeholder, onChange } = props;
-  const cls = `uin-input${invalid ? ' is-invalid' : ''}`;
+  const cls = `mdv-input${invalid ? ' is-invalid' : ''}`;
 
   if (readonly) {
     if (field.type === 'boolean') {
-      return <input id={id} type="checkbox" className="uin-checkbox" checked={!!value} disabled readOnly />;
+      return <input id={id} type="checkbox" className="mdv-checkbox" checked={!!value} disabled readOnly />;
     }
     const text = formatValue(field, value);
     const href = typeof value === 'string' ? linkFor(widget, value) : null;
     return (
-      <span id={id} className="uin-field-readonly">
+      <span id={id} className="mdv-field-readonly">
         {href ? (
           <a href={href} target={widget === 'url' ? '_blank' : undefined} rel="noreferrer">
             {text}
@@ -80,7 +80,7 @@ export function FieldWidget(props: FieldWidgetProps) {
         <input
           id={id}
           type="checkbox"
-          className="uin-checkbox"
+          className="mdv-checkbox"
           checked={!!value}
           onChange={(e) => onChange(e.target.checked)}
         />
@@ -88,9 +88,9 @@ export function FieldWidget(props: FieldWidgetProps) {
     case 'selection':
       if (widget === 'radio') {
         return (
-          <div className={`uin-radio-group${invalid ? ' is-invalid' : ''}`} role="radiogroup" id={id}>
+          <div className={`mdv-radio-group${invalid ? ' is-invalid' : ''}`} role="radiogroup" id={id}>
             {field.selection!.map(([v, l]) => (
-              <label key={v} className="uin-radio">
+              <label key={v} className="mdv-radio">
                 <input type="radio" name={id} checked={value === v} onChange={() => onChange(v)} /> {l}
               </label>
             ))}
@@ -111,7 +111,7 @@ export function FieldWidget(props: FieldWidgetProps) {
       return (
         <textarea
           id={id}
-          className={`${cls} uin-textarea`}
+          className={`${cls} mdv-textarea`}
           rows={3}
           value={(value as string) ?? ''}
           placeholder={placeholder}
@@ -145,7 +145,7 @@ export function FieldWidget(props: FieldWidgetProps) {
       const text = (value as string) ?? '';
       const href = linkFor(widget, text);
       return (
-        <span className="uin-input-wrap">
+        <span className="mdv-input-wrap">
           <input
             id={id}
             type={widget === 'email' ? 'email' : widget === 'phone' ? 'tel' : widget === 'url' ? 'url' : 'text'}
@@ -157,7 +157,7 @@ export function FieldWidget(props: FieldWidgetProps) {
           />
           {href && (
             <a
-              className="uin-input-link"
+              className="mdv-input-link"
               href={href}
               target={widget === 'url' ? '_blank' : undefined}
               rel="noreferrer"
@@ -195,7 +195,7 @@ function NumberInput({ id, field, value, invalid, placeholder, onChange, onInput
       id={id}
       type="text"
       inputMode={integer ? 'numeric' : 'decimal'}
-      className={`${className} uin-input-number`}
+      className={`${className} mdv-input-number`}
       placeholder={placeholder}
       value={focused || (bad && invalid) ? text : formatValue(field, value)}
       onFocus={() => setFocused(true)}

@@ -22,7 +22,7 @@ Server code never ships to the browser, because each side has its own entry poin
 | `@tanutapi/meteor-data-views` | Shared: `defineModel`, field helpers, domain, sort and search types. |
 | `@tanutapi/meteor-data-views/client` | React hooks and components: `useListSource`, `useListGroups`, `useSearch`, `useSearchFavorites`, `useListSelection`, `<SearchView>`, `<ListView>`, `<Pager>`, `<ControlPanel>`, `<SelectionActions>`, `<FormView>` and its layout parts, `useFormRecord`, `setTheme`. Also re-exports the shared entry. |
 | `@tanutapi/meteor-data-views/server` | `defineListSource`, `defineSearchFavorites`. |
-| `@tanutapi/meteor-data-views/styles.css` | Odoo-style CSS with light and dark themes, themed with `--uin-*` CSS variables. No Bootstrap needed. |
+| `@tanutapi/meteor-data-views/styles.css` | Odoo-style CSS with light and dark themes, themed with `--mdv-*` CSS variables. No Bootstrap needed. |
 
 ## A list screen in five steps
 

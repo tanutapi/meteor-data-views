@@ -23,12 +23,12 @@ It registers, for model `res.partner`:
 
 | Name | Kind | Purpose |
 | --- | --- | --- |
-| `ui-next.res.partner.search` | method | Total count and `_id`s of one page |
-| `ui-next.res.partner.byIds` | publication | The records with those ids, declared fields only |
-| `ui-next.res.partner.groups` | method | Group rows and counts (Mongo aggregation) |
-| `ui-next.res.partner.action` | method | Runs a model action, see [[Actions]] |
-| `ui-next.res.partner.write` / `.create` | methods | Form saves, when `write` / `create` are set, see [[Form View]] |
-| `ui-next.res.partner.live` | publication | Change signals for live lists, when `live` is set, see [[Live Lists]] |
+| `mdv.res.partner.search` | method | Total count and `_id`s of one page |
+| `mdv.res.partner.byIds` | publication | The records with those ids, declared fields only |
+| `mdv.res.partner.groups` | method | Group rows and counts (Mongo aggregation) |
+| `mdv.res.partner.action` | method | Runs a model action, see [[Actions]] |
+| `mdv.res.partner.write` / `.create` | methods | Form saves, when `write` / `create` are set, see [[Form View]] |
+| `mdv.res.partner.live` | publication | Change signals for live lists, when `live` is set, see [[Live Lists]] |
 
 Every one of them applies `scope`.
 

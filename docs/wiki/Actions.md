@@ -49,7 +49,7 @@ defineListSource({
 });
 ```
 
-The single method `ui-next.<model>.action` receives `{ name, target }`, where the target is `{ ids }` or `{ domain }` ("Select all"). Before `run` is called:
+The single method `mdv.<model>.action` receives `{ name, target }`, where the target is `{ ids }` or `{ domain }` ("Select all"). Before `run` is called:
 
 1. the target is ANDed with `scope`;
 2. the optional `allowed(userId)` check runs;

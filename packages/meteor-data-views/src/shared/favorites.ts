@@ -19,9 +19,9 @@ export interface Favorite {
 }
 
 export const favoritesMethods = {
-  list: 'ui-next.favorites.list',
-  save: 'ui-next.favorites.save',
-  remove: 'ui-next.favorites.remove',
+  list: 'mdv.favorites.list',
+  save: 'mdv.favorites.save',
+  remove: 'mdv.favorites.remove',
 };
 
 export const FAVORITE_LIMITS = {

@@ -31,26 +31,26 @@ export function ConfirmDialog({
   }, [onCancel]);
 
   return (
-    <div className="uin-modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
-      <div className="uin-modal" role="dialog" aria-modal="true" aria-labelledby="uin-modal-title">
-        <header className="uin-modal-header">
-          <h4 id="uin-modal-title">{title}</h4>
-          <button type="button" className="uin-modal-close" aria-label="Close" onClick={onCancel}>
+    <div className="mdv-modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
+      <div className="mdv-modal" role="dialog" aria-modal="true" aria-labelledby="mdv-modal-title">
+        <header className="mdv-modal-header">
+          <h4 id="mdv-modal-title">{title}</h4>
+          <button type="button" className="mdv-modal-close" aria-label="Close" onClick={onCancel}>
             ×
           </button>
         </header>
-        <div className="uin-modal-body">{message}</div>
-        <footer className="uin-modal-footer">
+        <div className="mdv-modal-body">{message}</div>
+        <footer className="mdv-modal-footer">
           <button
             ref={confirmRef}
             type="button"
-            className={`uin-btn ${danger ? 'uin-btn-danger' : 'uin-btn-primary'}`}
+            className={`mdv-btn ${danger ? 'mdv-btn-danger' : 'mdv-btn-primary'}`}
             disabled={busy}
             onClick={onConfirm}
           >
             {confirmLabel}
           </button>
-          <button type="button" className="uin-btn" onClick={onCancel}>
+          <button type="button" className="mdv-btn" onClick={onCancel}>
             {cancelLabel}
           </button>
         </footer>

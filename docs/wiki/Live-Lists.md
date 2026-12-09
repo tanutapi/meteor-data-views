@@ -50,11 +50,11 @@ Use `'notify'` for lists people work through row by row, where rows moving under
 
 ## How it works
 
-`live` adds publication `ui-next.<model>.live`. It takes the list's domain, applies `scope` like every other endpoint, and watches the matching records with Meteor's `observeChanges`, but only the fields that can move a row or change a number: `_id`, sortable fields, groupable fields and aggregate fields. When one of those records is added, removed or changed, it sends a counter to a small client-only collection (`ui-next.liveSignals`), at most once per `throttleMs`, so a bulk update of 1,000 records sends one signal.
+`live` adds publication `mdv.<model>.live`. It takes the list's domain, applies `scope` like every other endpoint, and watches the matching records with Meteor's `observeChanges`, but only the fields that can move a row or change a number: `_id`, sortable fields, groupable fields and aggregate fields. When one of those records is added, removed or changed, it sends a counter to a small client-only collection (`mdv.liveSignals`), at most once per `throttleMs`, so a bulk update of 1,000 records sends one signal.
 
 On a signal the client calls the same search or groups method it already uses, without showing a loading state. Paging, permissions, grouping and totals therefore work exactly as they do without live mode. The search also gets the ids that were on the page, so the server can say which of them are gone for good (not just moved to another page) and the selection can drop them.
 
-No record data goes through the live publication: rows still arrive through `ui-next.<model>.byIds`, with declared fields only.
+No record data goes through the live publication: rows still arrive through `mdv.<model>.byIds`, with declared fields only.
 
 ## Options and cost
 
