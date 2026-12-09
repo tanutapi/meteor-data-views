@@ -88,6 +88,10 @@ const list = useListSource(PartnerModel, Partners, { domain: search.domain });
 
 The full walk-through is in [Getting Started](https://github.com/tanutapi/meteor-data-views/wiki/Getting-Started).
 
+## Changelog
+
+See [CHANGELOG.md](https://github.com/tanutapi/meteor-data-views/blob/main/CHANGELOG.md) for what changed in each version. Entries marked **Requires app change** need a change in your app code.
+
 ## License
 
 MIT
