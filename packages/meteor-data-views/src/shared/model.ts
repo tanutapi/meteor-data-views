@@ -92,6 +92,14 @@ export interface FieldDef {
    * grouped or aggregated. Needs `searchable: true`.
    */
   presenceOnly?: boolean;
+  /**
+   * Not stored on the record: the list source's `search[name]` turns each
+   * condition into a selector on the server, e.g. "has qualification X" from
+   * another collection (Odoo's computed field with a `search` method). Never
+   * published; can't be editable, sortable, grouped, aggregated, virtual or
+   * required. Needs `searchable: true`.
+   */
+  searchOnly?: boolean;
 }
 
 export interface ModelDef {
@@ -139,13 +147,20 @@ export function defineModel(model: ModelDef): ModelDef {
         }
         addStored(path, field.name);
       }
-    } else {
+    } else if (!field.searchOnly) {
       addStored(field.name, field.name);
     }
     if (field.presenceOnly) {
       if (!field.searchable || field.editable || field.sortable || field.aggregate || field.virtual || field.required) {
         throw new Error(
           `meteor-data-views: presence-only field "${field.name}" must be searchable and can't be editable, sortable, aggregated, virtual or required`,
+        );
+      }
+    }
+    if (field.searchOnly) {
+      if (!field.searchable || field.editable || field.sortable || field.aggregate || field.virtual || field.required || field.presenceOnly) {
+        throw new Error(
+          `meteor-data-views: search-only field "${field.name}" must be searchable and can't be editable, sortable, aggregated, virtual, required or presence-only`,
         );
       }
     }

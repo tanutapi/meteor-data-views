@@ -4,6 +4,10 @@ import type { Mongo } from 'meteor/mongo';
 import { defineModel, type ModelDef } from '../shared/model';
 import {
   domainToSelector,
+  searchOnlyConditions,
+  conditionValue,
+  type Condition,
+  type Domain,
   listMethodName,
   listPublicationName,
   modelProjection,
@@ -65,7 +69,25 @@ export interface ListSourceOptions<T extends { _id: string }> {
    * they change, so rows, counts and totals stay current. `true` uses the defaults.
    */
   live?: boolean | LiveOptions;
+  /**
+   * Server search for the model's `searchOnly` fields, by field name: turns one
+   * condition into a selector on this collection, e.g. `{ _id: { $in: ids } }`
+   * from another collection. Runs for every search, count, group, live list and
+   * "Select all" action that uses the field. Throw a Meteor.Error to refuse.
+   */
+  search?: Record<string, SearchHandler>;
 }
+
+export interface SearchCondition {
+  op: Condition['op'];
+  /** The checked value: coerced to the field's type, a list for `in` / `not in`, undefined for `set` / `not set`. */
+  value: unknown;
+}
+
+export type SearchHandler = (
+  cond: SearchCondition,
+  ctx: { userId: string | null },
+) => Selector | Promise<Selector>;
 
 export interface LiveOptions {
   /** At most one signal per this many milliseconds per list. Default 300. */
@@ -176,11 +198,34 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
         'Pass `scope: (userId) => selector | null` to restrict them, or `scope: (userId) => (userId ? {} : null)` to keep this behaviour.',
     );
   }
-  const { model, collection, scope = defaultScope, maxLimit = 200, actions = {}, write, create, live } = options;
+  const { model, collection, scope = defaultScope, maxLimit = 200, actions = {}, write, create, live, search = {} } = options;
   // Re-check the model here too, in case it wasn't built with defineModel: the
   // rules it enforces (valid paths, presence-only fields not editable, ...) are
   // what keep the methods below safe.
   defineModel(model);
+  for (const f of model.fields) {
+    if (f.searchOnly && typeof search[f.name] !== 'function') {
+      throw new Error(`meteor-data-views: search-only field "${f.name}" of model ${model.name} has no \`search\` handler`);
+    }
+  }
+  for (const name of Object.keys(search)) {
+    if (!model.fields.some((f) => f.name === name && f.searchOnly)) {
+      throw new Error(`meteor-data-views: search handler "${name}" is not a searchOnly field of model ${model.name}`);
+    }
+  }
+
+  /** domainToSelector, with search-only conditions resolved by their server handlers. */
+  const resolveDomain = async (domain: unknown, userId: string | null): Promise<Selector> => {
+    const conds = searchOnlyConditions(model, domain as Domain);
+    if (conds.length === 0) return domainToSelector(model, domain as Domain);
+    const computed = new Map<Condition, Record<string, unknown>>();
+    for (const cond of conds) {
+      const sel = await search[cond.field]({ op: cond.op, value: conditionValue(model, cond) }, { userId });
+      if (!sel || typeof sel !== 'object') throw new Error(`meteor-data-views: search handler "${cond.field}" must return a selector`);
+      computed.set(cond, sel as Record<string, unknown>);
+    }
+    return domainToSelector(model, domain as Domain, computed);
+  };
   checkActionHandlers(model.name, model.actions, actions);
   const projection = modelProjection(model);
   const hasAggregates = aggregateFields(model).length > 0;
@@ -200,7 +245,7 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
       let selector: Selector;
       let sort: Record<string, 1 | -1>;
       try {
-        selector = domainToSelector(model, params.domain);
+        selector = await resolveDomain(params.domain, this.userId);
         sort = sortToMongo(model, params.sort);
       } catch (e) {
         if (e instanceof QueryError) throw new Meteor.Error('mdv.bad-query', e.message);
@@ -250,7 +295,7 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
       const { limit } = normalizePaging(0, params.limit, maxLimit);
       let pipeline: Record<string, unknown>[];
       try {
-        const selector = withScope(scopeSelector, domainToSelector(model, params.domain));
+        const selector = withScope(scopeSelector, await resolveDomain(params.domain, this.userId));
         pipeline = groupPipeline(model, selector, params.groupBy, limit);
       } catch (e) {
         if (e instanceof QueryError) throw new Meteor.Error('mdv.bad-query', e.message);
@@ -290,6 +335,12 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
         } catch (e) {
           return toMeteorError(e);
         }
+        for (const p of def.params ?? []) {
+          const v = actionParams[p.name];
+          if (p.type === 'many2one' && typeof v === 'string' && !(await relationAllows(p.relation!, this.userId, v))) {
+            return toMeteorError(new RecordError([{ field: p.name, message: `${p.label ?? p.name}: unknown record` }]));
+          }
+        }
 
         const scopeSelector = await scope(this.userId);
         if (!scopeSelector) throw new Meteor.Error('mdv.forbidden', 'Access denied');
@@ -304,7 +355,7 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
             if (params.target.ids.length > maxRecords) throw new QueryError(`At most ${maxRecords} records per action`);
             selector = { _id: { $in: params.target.ids } };
           } else {
-            selector = domainToSelector(model, params.target.domain);
+            selector = await resolveDomain(params.target.domain, this.userId);
           }
         } catch (e) {
           if (e instanceof QueryError) throw new Meteor.Error('mdv.bad-query', e.message);
@@ -518,7 +569,7 @@ export function defineListSource<T extends { _id: string }>(options: ListSourceO
       if (!scopeSelector) return this.ready();
       let selector: Selector;
       try {
-        selector = withScope(scopeSelector, domainToSelector(model, domain as never));
+        selector = withScope(scopeSelector, await resolveDomain(domain, this.userId));
       } catch (e) {
         if (e instanceof QueryError) throw new Meteor.Error('mdv.bad-query', e.message);
         throw e;

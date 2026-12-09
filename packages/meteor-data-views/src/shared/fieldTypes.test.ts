@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defineModel, readField } from './model';
-import { domainToSelector, modelProjection } from './query';
+import { conditionValue, domainToSelector, modelProjection, searchOnlyConditions, type Condition } from './query';
 import { checkFieldValue, isEmptyValue, missingRequired, sameValue, sanitizeValues } from './record';
 import { formatValue } from './format';
 import { isGroupable } from './groups';
@@ -166,5 +166,48 @@ describe('presence-only fields', () => {
     expect(bad({ sortable: true })).toThrow(/presence-only/);
     expect(bad({ searchable: false })).toThrow(/presence-only/);
     expect(bad({})).not.toThrow();
+  });
+});
+
+describe('search-only fields', () => {
+  const m = defineModel({
+    name: 'searchonly.test',
+    fields: [
+      { name: 'username', type: 'char', searchable: true },
+      { name: 'qualification', type: 'char', searchable: true, searchOnly: true },
+      { name: 'role', type: 'selection', searchable: true, searchOnly: true, selection: [['admin', 'Admin'], ['trainee', 'Trainee']] },
+    ],
+  });
+
+  it('is never published or grouped', () => {
+    expect(modelProjection(m)).toEqual({ username: 1 });
+    expect(isGroupable(m.fields[2])).toBe(false);
+  });
+
+  it('finds its conditions and their checked values', () => {
+    const q = { field: 'qualification', op: '=' as const, value: 'QF1' };
+    const r = { field: 'role', op: 'in' as const, value: ['admin'] };
+    const domain = [{ field: 'username', op: 'ilike' as const, value: 'a' }, { or: [q, r] }];
+    expect(searchOnlyConditions(m, domain)).toEqual([q, r]);
+    expect(conditionValue(m, r)).toEqual(['admin']);
+    expect(() => conditionValue(m, { field: 'role', op: '=', value: 'root' })).toThrow(/unknown selection/);
+    const computed = new Map<Condition, Record<string, unknown>>([
+      [q, { _id: { $in: ['u1'] } }],
+      [r, { _id: { $in: ['u2'] } }],
+    ]);
+    expect(domainToSelector(m, domain, computed)).toEqual({
+      $and: [{ username: { $regex: 'a', $options: 'i' } }, { $or: [{ _id: { $in: ['u1'] } }, { _id: { $in: ['u2'] } }] }],
+    });
+  });
+
+  it('refuses to run without the server selectors', () => {
+    expect(() => domainToSelector(m, [{ field: 'qualification', op: '=', value: 'QF1' }])).toThrow(/server only/);
+  });
+
+  it('refuses unsafe combinations', () => {
+    expect(() =>
+      defineModel({ name: 's.bad', fields: [{ name: 'x', type: 'char', searchOnly: true, searchable: true, editable: true }] }),
+    ).toThrow(/search-only/);
+    expect(() => defineModel({ name: 's.bad2', fields: [{ name: 'x', type: 'char', searchOnly: true }] })).toThrow(/search-only/);
   });
 });

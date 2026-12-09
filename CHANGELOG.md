@@ -2,6 +2,12 @@
 
 All notable changes to `@tanutapi/meteor-data-views`. Entries marked **Requires app change** only take effect after you change your app code.
 
+## Unreleased
+
+- New: `{count:user:users}` in an action's `confirm` text picks the singular or plural word.
+- New: `searchOnly` fields with a server `search` handler on `defineListSource`, to filter on data from other collections (e.g. users with a qualification or a role). Never published.
+- New: action params of type `many2one` and `tags` with a `relation` (a picker in the dialog; many2one ids are checked against the relation).
+
 ## 0.8.0
 
 - New: `presenceOnly` fields filter on whether a value is set (e.g. a user's password hash) without publishing it. Only `set` / `not set` are accepted.

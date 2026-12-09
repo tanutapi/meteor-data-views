@@ -111,10 +111,64 @@ function coerceScalar(field: FieldDef, value: unknown): unknown {
   }
 }
 
-function conditionToSelector(model: ModelDef, cond: Condition): Record<string, unknown> {
-  if (!cond || typeof cond.field !== 'string') throw new QueryError('invalid condition');
+/** Selectors the server computed for search-only fields, by condition object. */
+export type ComputedSelectors = ReadonlyMap<Condition, Record<string, unknown>>;
+
+/** Checks a domain without the server's search-only selectors (for walking it first). */
+const DRY_RUN: ComputedSelectors = new Map();
+
+function conditionToSelector(model: ModelDef, cond: Condition, computed?: ComputedSelectors): Record<string, unknown> {
+  const { field, selector } = checkCondition(model, cond);
+  if (!field.searchOnly || computed === DRY_RUN) return selector;
+  const sel = computed?.get(cond);
+  if (!sel) throw new QueryError(`${field.name}: this search runs on the server only`);
+  return sel;
+}
+
+/**
+ * Checks a condition and returns its field and the plain selector (for a search-only
+ * field, the selector on its name: only used to check the operator and value).
+ */
+function checkCondition(model: ModelDef, cond: Condition): { field: FieldDef; selector: Record<string, unknown> } {
+  if (!cond || typeof cond !== 'object' || typeof cond.field !== 'string') throw new QueryError('invalid condition');
   const field = getField(model, cond.field);
   if (!field || !field.searchable) throw new QueryError(`field "${cond.field}" is not searchable`);
+  return { field, selector: plainConditionSelector(field, cond) };
+}
+
+/**
+ * The checked value of a condition, as a search-only field's server handler gets it:
+ * the coerced value (a list for `in` / `not in`, undefined for `set` / `not set`).
+ */
+export function conditionValue(model: ModelDef, cond: Condition): unknown {
+  const { field } = checkCondition(model, cond);
+  switch (cond.op) {
+    case 'set':
+    case 'not set':
+      return undefined;
+    case 'in':
+    case 'not in':
+      return (cond.value as unknown[]).map((v) => coerceScalar(field, v));
+    default:
+      return coerceScalar(field, cond.value);
+  }
+}
+
+/** Conditions on search-only fields in a domain (checked for size and depth first). */
+export function searchOnlyConditions(model: ModelDef, domain: Domain = []): Condition[] {
+  if (!Array.isArray(domain)) throw new QueryError('domain must be an array');
+  domainToSelector(model, domain, DRY_RUN);
+  const out: Condition[] = [];
+  const walk = (t: DomainTerm) => {
+    if ('or' in t) t.or.forEach(walk);
+    else if ('and' in t) t.and.forEach(walk);
+    else if (getField(model, (t as Condition).field)?.searchOnly) out.push(t as Condition);
+  };
+  domain.forEach(walk);
+  return out;
+}
+
+function plainConditionSelector(field: FieldDef, cond: Condition): Record<string, unknown> {
   const name = field.name;
   if (field.presenceOnly && cond.op !== 'set' && cond.op !== 'not set') {
     throw new QueryError(`${name}: only "set" and "not set" are allowed`);
@@ -166,18 +220,19 @@ function termToSelector(
   term: DomainTerm,
   depth: number,
   budget: { n: number },
+  computed?: ComputedSelectors,
 ): Record<string, unknown> {
   if (++budget.n > MAX_TERMS) throw new QueryError('domain too large');
   if (depth > MAX_DEPTH) throw new QueryError('domain nested too deeply');
   if (term && typeof term === 'object' && 'or' in term) {
     if (!Array.isArray(term.or) || term.or.length === 0) throw new QueryError('empty or-term');
-    return { $or: term.or.map((t: DomainTerm) => termToSelector(model, t, depth + 1, budget)) };
+    return { $or: term.or.map((t: DomainTerm) => termToSelector(model, t, depth + 1, budget, computed)) };
   }
   if (term && typeof term === 'object' && 'and' in term) {
     if (!Array.isArray(term.and) || term.and.length === 0) throw new QueryError('empty and-term');
-    return { $and: term.and.map((t: DomainTerm) => termToSelector(model, t, depth + 1, budget)) };
+    return { $and: term.and.map((t: DomainTerm) => termToSelector(model, t, depth + 1, budget, computed)) };
   }
-  return conditionToSelector(model, term as Condition);
+  return conditionToSelector(model, term as Condition, computed);
 }
 
 /**
@@ -185,10 +240,14 @@ function termToSelector(
  * `searchable` are accepted and values are type-checked, so the result never
  * contains operators the client chose (no `$where`, no regex injection).
  */
-export function domainToSelector(model: ModelDef, domain: Domain = []): Record<string, unknown> {
+export function domainToSelector(
+  model: ModelDef,
+  domain: Domain = [],
+  computed?: ComputedSelectors,
+): Record<string, unknown> {
   if (!Array.isArray(domain)) throw new QueryError('domain must be an array');
   const budget = { n: 0 };
-  const parts = domain.map((t) => termToSelector(model, t, 0, budget));
+  const parts = domain.map((t) => termToSelector(model, t, 0, budget, computed));
   if (parts.length === 0) return {};
   if (parts.length === 1) return parts[0];
   return { $and: parts };
@@ -222,7 +281,7 @@ export function normalizePaging(
 export function modelProjection(model: ModelDef): Record<string, 1> {
   const out: Record<string, 1> = {};
   for (const f of model.fields) {
-    if (f.presenceOnly) continue; // filtered on, never published
+    if (f.presenceOnly || f.searchOnly) continue; // filtered on, never published
     if (f.virtual) for (const p of f.virtual.from) out[p] = 1;
     else out[f.name] = 1;
   }

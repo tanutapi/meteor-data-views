@@ -25,9 +25,13 @@ Needs Meteor 3 and React 18 or later.
 - **List view**: sorting, Odoo pager, row selection, nested grouping, group sums and footer
   totals, optional columns, sticky header and pinned columns.
 - **Actions** on selected rows or on the whole search, declared on the model and run on the
-  server.
-- **Form view**: always editable like Odoo 20, record pager, statusbar, notebook, server-side
-  write and create checks, discard guard (no auto-save), URL per record.
+  server, with optional input dialogs (wizards) including passwords and relation pickers.
+- **Fields**: text, numbers, dates, selection, many2one and tags relations, images, dotted
+  paths into embedded documents, virtual fields, presence-only fields (filter on "is set"
+  without publishing) and search-only fields (filter on data from other collections).
+- **Form view**: always editable like Odoo 20, record pager, statusbar, notebook, smart
+  buttons, ribbons, server-side write and create checks (or your own save handlers), discard
+  guard (no auto-save), URL per record.
 - **Safe by default**: pages load as ids then subscribe, so they don't jump; only fields
   declared on the model can be searched, sorted, edited or published; a `scope(userId)`
   applies to every endpoint.

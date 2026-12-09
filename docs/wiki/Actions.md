@@ -25,7 +25,7 @@ export const PartnerModel = defineModel({
 
 - `display: 'button'` shows it next to the pill; otherwise it goes in the ⚙ menu, where `group` adds dividers.
 - Icons: `trash`, `download`, `copy`, `check`, `archive`, `edit`, `user`, `building`.
-- `confirm` opens a modal first (`{count}` is filled in).
+- `confirm` opens a modal first (`{count}` is filled in; `{count:record:records}` adds the singular or plural word).
 - `params` asks for input first (a wizard, see below).
 - `invisible(values)` hides the action in the form's ⚙ menu and on `<HeaderButton>` for records where it doesn't apply, e.g. Archive on an archived record. Lists always show it; the handler still decides.
 
@@ -40,6 +40,23 @@ Like Odoo's wizards, an action can ask for values before it runs. Declare `param
     { name: 'password', type: 'char', label: 'New password', required: true, minLength: 8, maxLength: 64, widget: 'password' },
     { name: 'confirm', type: 'char', label: 'Confirm password', required: true, sameAs: 'password', widget: 'password' },
   ],
+},
+```
+
+Params can also be `many2one` (needs `relation`; the server checks the id against the relation's scope) or `tags` (optional `relation` for suggestions), e.g. `{ name: 'groups', type: 'tags', relation: 'groups', required: true }` for "Add to groups".
+
+A `tags` param holds **strings (the labels), not ids**, and its relation only suggests them: the user can type a name that doesn't exist. Check the names in the handler and throw a `Meteor.Error` with a clear reason (shown in the dialog) before changing anything:
+
+```ts
+add_groups: {
+  maxRecords: 20000,
+  async run({ ids, params }) {
+    const names = params.groups.map((g) => g.toUpperCase());
+    const known = await Groups.find({ name: { $in: names } }).mapAsync((g) => g.name);
+    const unknown = names.filter((n) => !known.includes(n));
+    if (unknown.length) throw new Meteor.Error('unknown-group', `Unknown group: ${unknown.join(', ')}`);
+    /* ... */
+  },
 },
 ```
 
@@ -76,6 +93,8 @@ The single method `mdv.<model>.action` receives `{ name, target }`, where the ta
 3. the count is capped at `maxRecords` (default 1,000).
 
 So `ids` only ever holds records the user can read. Write permissions beyond that belong in `run`.
+
+Over `maxRecords` (with ids, or after "Select all" on a big search) the action doesn't run at all and the user sees "At most N records per action". Raise `maxRecords` for actions meant to run on a whole search.
 
 The handler also gets `params`: the checked values of the action's `params` (`{}` without them).
 

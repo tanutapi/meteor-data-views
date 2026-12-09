@@ -134,6 +134,33 @@ The form view fills its container's height: the control panel stays in place and
 
 `useFormRecord(model, collection, id)` is the state hook underneath, for custom layouts.
 
+### Smart buttons with counts
+
+The package doesn't load the numbers: fetch them yourself, e.g. with a method, and show a dash while loading:
+
+```tsx
+function useCounts(id) {
+  const [counts, setCounts] = useState(null);
+  useEffect(() => {
+    let live = true;
+    setCounts(null);
+    if (id) Meteor.callAsync('users.trainingStats', { idUser: id }).then((c) => live && setCounts(c), () => live && setCounts({}));
+    return () => { live = false; };
+  }, [id]);
+  return counts;
+}
+
+const counts = useCounts(id);
+<Sheet>
+  <Ribbon title="Archived" invisible={(v) => v.enabled !== false} />
+  <ButtonBox>
+    <StatButton icon={<i className="fa fa-certificate" />} label="Qualifications"
+      value={counts?.qualifications ?? '–'} href={`/profile/${username}`} />
+  </ButtonBox>
+  {/* groups and fields */}
+</Sheet>
+```
+
 ## URLs and the back button
 
 `FormView` doesn't depend on a router: it calls your callbacks. See [[Routing]] for wiring it to react-router.
