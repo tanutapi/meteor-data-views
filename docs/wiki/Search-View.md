@@ -32,10 +32,15 @@ export const partnerSearch: SearchSpec = {
 import { SearchView, useListSource, useSearch } from '@tanutapi/meteor-data-views/client';
 
 const search = useSearch(PartnerModel, partnerSearch, { defaultFilters: ['companies'] });
-const list = useListSource(PartnerModel, Partners, { domain: search.domain });
+const list = useListSource(PartnerModel, Partners, {
+  domain: search.domain,
+  refreshKey: search.refreshKey, // Enter in the search bar reloads the list
+});
 
 return <SearchView search={search} />;
 ```
+
+Pass `search.refreshKey` to `<ListView refreshKey>` too, so open groups reload. If you already use a `refreshKey` of your own, combine them, e.g. `` `${myKey}.${search.refreshKey}` ``.
 
 `search.domain` is the combined domain and `search.groupBy` holds the chosen group-bys in order, for [[List View]].
 
@@ -46,6 +51,7 @@ As in Odoo:
 - Values typed for the same field are ORed into one facet ("Name: a or b").
 - Backspace in an empty box removes the last facet.
 - Arrow keys and Enter pick an autocomplete row.
+- Enter always runs the search again, so pressing it in an empty box reloads the list with the current facets (`search.refresh()` does the same from code).
 - Text fields use `ilike`, selection fields match option labels, numeric fields match exact numbers.
 - Everything still goes through the server checks, so filters can only touch `searchable` fields.
 

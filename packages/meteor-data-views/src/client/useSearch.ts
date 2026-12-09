@@ -39,6 +39,14 @@ export interface SearchModel {
   addCustomFilter: (filter: { label: string; domain: Domain }) => void;
   removeFacet: (index: number) => void;
   clear: () => void;
+  /**
+   * Goes up each time the search is run again with the same facets (Enter in
+   * the search bar). Pass it in `refreshKey` of `useListSource` and `ListView`
+   * so the list reloads.
+   */
+  refreshKey: number;
+  /** Runs the current search again: bumps `refreshKey`. */
+  refresh: () => void;
 }
 
 /** State behind a `<SearchView>`: the active facets and the domain they produce. */
@@ -50,6 +58,7 @@ export function useSearch(model: ModelDef, spec: SearchSpec, options: UseSearchO
     return f;
   });
 
+  const [refreshKey, setRefreshKey] = useState(0);
   const domain = useMemo(() => facetsToDomain(spec, facets), [spec, facets]);
   const groupBy = useMemo(() => facetsGroupBy(facets), [facets]);
 
@@ -67,7 +76,8 @@ export function useSearch(model: ModelDef, spec: SearchSpec, options: UseSearchO
     ),
     removeFacet: useCallback((index: number) => setFacets((f) => removeFacet(f, index)), []),
     clear: useCallback(() => setFacets([]), []),
+    refresh: useCallback(() => setRefreshKey((k) => k + 1), []),
   };
 
-  return { model, spec, facets, domain, groupBy, setFacets, ...actions };
+  return { model, spec, facets, domain, groupBy, setFacets, refreshKey, ...actions };
 }

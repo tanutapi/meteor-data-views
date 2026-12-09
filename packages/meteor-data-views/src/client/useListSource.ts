@@ -117,6 +117,14 @@ export function useListSource<T extends { _id: string }>(
       setTick((t) => t + 1);
     }
   }
+  // A new refreshKey reloads the list, so a pending 'notify' change is now shown.
+  const [seenRefreshKey, setSeenRefreshKey] = useState(refreshKey);
+  if (!Object.is(seenRefreshKey, refreshKey)) {
+    setSeenRefreshKey(refreshKey);
+    if (liveMode && signal.version !== null && shown?.key === signal.key && shown.v !== signal.version) {
+      setShown({ key: signal.key, v: signal.version });
+    }
+  }
   const changed =
     liveMode === 'notify' && signal.version !== null && shown?.key === signal.key && shown.v !== signal.version;
   const quietKey = liveMode ? tick : liveVersion ?? null;
